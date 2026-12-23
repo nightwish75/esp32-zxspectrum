@@ -51,6 +51,8 @@
 #include "SerialInterface/Messages/DeleteFile.h"
 #include "SerialInterface/Messages/MakeDirectory.h"
 #include "SerialInterface/Messages/RenameFile.h"
+#include "Input/MPR121Keyboard.h"
+MPR121Keyboard* mpr121Keyboard = nullptr;
 
 void SerialInterfaceTask(void *arg) {
   PacketHandler *packetHandler = (PacketHandler *) arg;
@@ -193,6 +195,23 @@ void setup(void)
   if (audioOutput) {
     audioOutput->start(15625);
   }
+
+
+
+  // Inicjalizacja klawiatury 4x MPR121
+  mpr121Keyboard = new MPR121Keyboard(
+      [&navigationStack](SpecKeys key, bool down) {
+          navigationStack->updateKey(key, down);
+          if (down) {
+              navigationStack->pressKey(key);
+          }
+      });
+  mpr121Keyboard->begin();
+  mpr121Keyboard->attachIRQ(34);  // Podłącz IRQ do GPIO 34
+
+
+
+
   // create the directory structure
   if (!files->createDirectory("/snapshots"))
   {
@@ -267,4 +286,7 @@ void setup(void)
 unsigned long frame_millis;
 void loop()
 {
+ if (mpr121Keyboard) {
+    mpr121Keyboard->loop();
+  }
 }
