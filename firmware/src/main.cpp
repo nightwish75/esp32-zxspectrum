@@ -54,6 +54,78 @@
 #include "Input/MPR121Keyboard.h"
 MPR121Keyboard* mpr121Keyboard = nullptr;
 
+// --- Obsługa trybów joysticka ---
+enum class JoystickMode {
+    KEMPSTON,
+    SINCLAIR_1,
+    SINCLAIR_2,
+    CURSOR,
+    KEYBOARD_QAOP
+};
+
+JoystickMode currentJoyMode = JoystickMode::KEMPSTON;
+bool menuKeyPressed = false; // Do wykrywania skrótu klawiszowego
+
+// Funkcja tłumacząca kody JOYK_* na odpowiednie klawisze Spectrum w zależności od trybu
+SpecKeys translateJoystickKey(SpecKeys key) {
+    // Jeśli to nie jest klawisz joysticka, zwróć go bez zmian
+    if (key < JOYK_UP || key > JOYK_FIRE) {
+        return key;
+    }
+
+    switch (currentJoyMode) {
+        case JoystickMode::KEMPSTON:
+            return key; // Emulator obsługuje JOYK_* natywnie przez port 0x1F
+
+        case JoystickMode::SINCLAIR_1: // Klawisze 6, 7, 8, 9, 0
+            if (key == JOYK_UP) return SPECKEY_7;
+            if (key == JOYK_DOWN) return SPECKEY_8;
+            if (key == JOYK_LEFT) return SPECKEY_6;
+            if (key == JOYK_RIGHT) return SPECKEY_9;
+            if (key == JOYK_FIRE) return SPECKEY_0;
+            break;
+
+        case JoystickMode::SINCLAIR_2: // Klawisze 1, 2, 3, 4, 5
+            if (key == JOYK_UP) return SPECKEY_2;
+            if (key == JOYK_DOWN) return SPECKEY_3;
+            if (key == JOYK_LEFT) return SPECKEY_1;
+            if (key == JOYK_RIGHT) return SPECKEY_4;
+            if (key == JOYK_FIRE) return SPECKEY_5;
+            break;
+
+        case JoystickMode::CURSOR: // Klawisze 5, 6, 7, 8, 0
+            if (key == JOYK_UP) return SPECKEY_7;
+            if (key == JOYK_DOWN) return SPECKEY_8;
+            if (key == JOYK_LEFT) return SPECKEY_5;
+            if (key == JOYK_RIGHT) return SPECKEY_6;
+            if (key == JOYK_FIRE) return SPECKEY_0;
+            break;
+
+        case JoystickMode::KEYBOARD_QAOP: // Popularny układ Q, A, O, P, Spacja
+            if (key == JOYK_UP) return SPECKEY_Q;
+            if (key == JOYK_DOWN) return SPECKEY_A;
+            if (key == JOYK_LEFT) return SPECKEY_P;
+            if (key == JOYK_RIGHT) return SPECKEY_O;
+            if (key == JOYK_FIRE) return SPECKEY_SPACE;
+            break;
+    }
+    return key;
+}
+
+// Funkcja przełączająca tryb (do wywołania z menu lub skrótu)
+void cycleJoystickMode() {
+    int current = static_cast<int>(currentJoyMode);
+    current = (current + 1) % 5; // Cykliczne przejście przez 5 trybów
+    currentJoyMode = static_cast<JoystickMode>(current);
+    
+    const char* names[] = {"KEMPSTON", "SINCLAIR 1", "SINCLAIR 2", "CURSOR", "KEYBOARD (Q,A,O,P)"};
+    Serial.printf(">>> Joystick mode changed to: %s <<<\n", names[current]);
+    
+    // TODO: Tutaj w przyszłości można dodać wyświetlenie napisu na ekranie TFT (OSD)
+}
+
+
+
 void SerialInterfaceTask(void *arg) {
   PacketHandler *packetHandler = (PacketHandler *) arg;
   while(true) {
@@ -196,20 +268,33 @@ void setup(void)
     audioOutput->start(15625);
   }
 
-
-
-  // Inicjalizacja klawiatury 4x MPR121
+  // Inicjalizacja klawiatury 4x MPR121 z translacją joysticka
   mpr121Keyboard = new MPR121Keyboard(
       [&navigationStack](SpecKeys key, bool down) {
-          navigationStack->updateKey(key, down);
+          
+          // Śledzenie stanu przycisku MENU (BOOT_EM) dla skrótu klawiszowego
+          if (key == SPECKEY_MENU) {
+              menuKeyPressed = down;
+          }
+          
+          // Skrót: MENU + FIRE = zmiana trybu joysticka
+          if (menuKeyPressed && key == JOYK_FIRE && down) {
+              cycleJoystickMode();
+              return; // Nie wysyłaj FIRE do emulatora, gdy używamy go jako skrótu
+          }
+
+          // Translacja klawiszy joysticka zgodnie z wybranym trybem
+          SpecKeys finalKey = translateJoystickKey(key);
+          
+          // Przekazanie przetłumaczonego klawisza do emulatora
+          navigationStack->updateKey(finalKey, down);
           if (down) {
-              navigationStack->pressKey(key);
+              navigationStack->pressKey(finalKey);
           }
       });
+      
   mpr121Keyboard->begin();
-  mpr121Keyboard->attachIRQ(34);  // Podłącz IRQ do GPIO 34
-
-
+  mpr121Keyboard->attachIRQ(34);  // Zgodnie z setup.txt: D34 jako wspólne IRQ
 
 
   // create the directory structure
