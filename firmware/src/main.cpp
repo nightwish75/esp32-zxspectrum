@@ -125,6 +125,28 @@ void cycleJoystickMode() {
 }
 
 
+// --- Obsługa przycisków funkcyjnych FX1 i FX2 ---
+void handleFunctionKey(SpecKeys key, bool down) {
+    if (!down) return; // Reagujemy tylko na naciśnięcie, nie zwolnienie
+    
+    switch (key) {
+        case SPECKEY_FX1:
+            Serial.println(">>> FX1 pressed <<<");
+            // TODO: Tutaj dodaj logikę dla FX1
+            // np. zapis snapshotu, zmiana modelu Spectrum, itp.
+            break;
+            
+        case SPECKEY_FX2:
+            Serial.println(">>> FX2 pressed <<<");
+            // TODO: Tutaj dodaj logikę dla FX2
+            // np. reset gry, szybki load, itp.
+            break;
+            
+        default:
+            break;
+    }
+}
+
 
 void SerialInterfaceTask(void *arg) {
   PacketHandler *packetHandler = (PacketHandler *) arg;
@@ -282,7 +304,11 @@ void setup(void)
               cycleJoystickMode();
               return; // Nie wysyłaj FIRE do emulatora, gdy używamy go jako skrótu
           }
-
+           // Obsługa przycisków funkcyjnych
+        if (key == SPECKEY_FX1 || key == SPECKEY_FX2) {
+            handleFunctionKey(key, down);
+            return; // Nie przekazuj do emulatora
+        }
           // Translacja klawiszy joysticka zgodnie z wybranym trybem
           SpecKeys finalKey = translateJoystickKey(key);
           

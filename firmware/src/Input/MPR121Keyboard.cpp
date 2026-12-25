@@ -82,14 +82,15 @@ void MPR121Keyboard::initMPR121_Hybrid_5B() {
     Wire.endTransmission();
     delay(1);
 
-    // 2. GPIO Control 1: Włączenie trybu GPIO dla ELE8 (bit 0) i ELE11 (bit 3) -> 0000 1001 = 0x09
+    // 2. GPIO Control 1: Włączenie trybu GPIO dla ELE8, ELE9, ELE10, ELE11
+    //    bity 0, 1, 2, 3 = 0000 1111 = 0x0F
     Wire.beginTransmission(addr);
-    Wire.write(0x74); Wire.write(0x09); 
+    Wire.write(0x74); Wire.write(0x0F); 
     Wire.endTransmission();
 
-    // 3. GPIO Pull-up Enable: Włączenie pull-up dla ELE8 i ELE11
+    // 3. GPIO Pull-up Enable: Włączenie pull-up dla ELE8..ELE11
     Wire.beginTransmission(addr);
-    Wire.write(0x75); Wire.write(0x09); 
+    Wire.write(0x75); Wire.write(0x0F); 
     Wire.endTransmission();
 
     // 4. GPIO Direction: Ustawienie jako WEJŚCIA
@@ -97,8 +98,8 @@ void MPR121Keyboard::initMPR121_Hybrid_5B() {
     Wire.write(0x77); Wire.write(0x00); 
     Wire.endTransmission();
 
-    // 5. Start: Tryb pracy (Run), 12 elektrod. 
-    // Rejestry GPIO automatycznie nadpisują zachowanie pinów 8 i 11, więc mogą być włączone do skanowania.
+    // 5. Start: Tryb pracy (Run), 12 elektrod.
+    //    Rejestry GPIO nadpisują zachowanie pinów 8-11.
     Wire.beginTransmission(addr);
     Wire.write(0x5E); Wire.write(0x8C); // Bit 7 = 1 (Run), Bity 0-3 = 12 (0x0C)
     Wire.endTransmission();
@@ -135,11 +136,24 @@ SpecKeys MPR121Keyboard::getKeyFromPin(uint8_t module, uint8_t pin) {
         const SpecKeys map[] = {SPECKEY_SHIFT, SPECKEY_A, SPECKEY_Q, SPECKEY_1, SPECKEY_Z, SPECKEY_S, SPECKEY_W, SPECKEY_2, SPECKEY_X, SPECKEY_D, SPECKEY_E, SPECKEY_3};
         return map[pin];
     }
-    // Moduł 2 (0x5B) - hybryda (pin 8 i 11 to GPIO)
-    if (module == 1) {
-        const SpecKeys map[] = {SPECKEY_C, SPECKEY_F, SPECKEY_R, SPECKEY_4, SPECKEY_V, SPECKEY_G, SPECKEY_T, SPECKEY_5, JOYK_FIRE, SPECKEY_NONE, SPECKEY_NONE, SPECKEY_MENU};
-        return map[pin];
-    }
+    // Moduł 2 (0x5B) - hybryda (piny 8-11 to GPIO)
+if (module == 1) {
+    const SpecKeys map[] = {
+        SPECKEY_C,      // pin 0
+        SPECKEY_F,      // pin 1
+        SPECKEY_R,      // pin 2
+        SPECKEY_4,      // pin 3
+        SPECKEY_V,      // pin 4
+        SPECKEY_G,      // pin 5
+        SPECKEY_T,      // pin 6
+        SPECKEY_5,      // pin 7
+        JOYK_FIRE,      // pin 8  - GPIO
+        SPECKEY_FX1,    // pin 9  - GPIO (NOWY)
+        SPECKEY_FX2,    // pin 10 - GPIO (NOWY)
+        SPECKEY_MENU    // pin 11 - GPIO (BOOT_EM)
+    };
+    return map[pin];
+}
     // Moduł 3 (0x5C) - hybryda (piny 8-11 to GPIO)
     if (module == 2) {
         const SpecKeys map[] = {SPECKEY_B, SPECKEY_H, SPECKEY_Y, SPECKEY_6, SPECKEY_N, SPECKEY_J, SPECKEY_U, SPECKEY_7, JOYK_LEFT, JOYK_RIGHT, JOYK_UP, JOYK_DOWN};
@@ -183,7 +197,7 @@ void MPR121Keyboard::checkAllModules() {
             bool isGPIOPin = false;
             
             if (addr == 0x5C && pin >= 8) isGPIOPin = true;
-            if (addr == 0x5B && (pin == 8 || pin == 11)) isGPIOPin = true;
+            if (addr == 0x5B && pin >= 8) isGPIOPin = true;  // Piny 8, 9, 10, 11 to GPIO
 
             if (isGPIOPin) {
                 isPressed = ((currentGPIO & (1 << (pin - 8))) == 0);
