@@ -1,17 +1,23 @@
-﻿ESP32 WROOM 32 zwykły
+﻿ESP32 WROOM 32 zwykły 30-pinowy
+Wyświetlacz TFT 3.2" bez touch z czytnikiem SD na sterowniku ST7789 (ten tańszy)
+Klawiatura dotykowa na 4 modułach MPR121
+Moduł powerbanku 1s ze wskaźnikiem poziomu naładowania
+konwerter poziomów 3,3v <-> TTL (4 linie)
+mikro joystick cyfrowy
+...i inne drobne pierdoły.
 
-Lewa strona płytki (od góry w dół)
+Lewa strona płytki ESP32 (od góry w dół)
 
 
-Pin na płytce	Przypisanie w projekcie	Status
+Pin na płytce	Przypisanie w projekcie	
 
 3V3	Zasilanie (Ekran, SD, 4x MPR121)	Zasilanie
 GND	Masa wspólna	Masa
 D15	Czytnik SD – CS	Zajęty (HSPI)
 D2	(Wolny – warunkowy: wewnętrzna dioda LED)	WOLNY
 D4	Ekran TFT – DC (A0 / RS)	Zajęty (VSPI)
-D16	(Wolny – w pełni bezpieczny)	WOLNY
-D17	(Wolny – w pełni bezpieczny)	WOLNY
+D16	RxD UART odbiera bajt poleceniem Z80 IN(33) (0x21) poziomy TTL na złączu Ext.
+D17	TxD UART wysyła bajt poleceniem Z80 OUT(33) (0x21) poziomy TTL na złączu Ext.
 D5	Ekran TFT – CS	Zajęty (VSPI)
 D18	Ekran TFT – SCK (SCLK)	Zajęty (VSPI)
 D19	Ekran TFT – MISO brak dotyku ale kontroler TFT ma taki pin
@@ -26,7 +32,7 @@ D23	Ekran TFT – MOSI (SDI)	Zajęty (VSPI)
 Prawa strona płytki (od góry w dół)
 
 
-Pin na płytce	Przypisanie w projekcie	Status
+Pin na płytce	Przypisanie w projekcie	
 
 VIN	Wejście zasilania 5V (jeśli zasilasz z zewnątrz)	Zasilanie
 GND	Masa wspólna	Masa
@@ -34,15 +40,35 @@ D13	Czytnik SD – MOSI	Zajęty (HSPI)
 D12	WOLNY (nie do użycia - wewnętrzny flash)
 D14	Czytnik SD – SCK	Zajęty (HSPI)
 D27	Czytnik SD – MISO	Zajęty (HSPI)
-D26	(Wolny – w pełni bezpieczny, DAC)	WOLNY
-D25	(Wolny – w pełni bezpieczny, DAC)	WOLNY
+D26	Wyjście bit 1 portu 34 Z80 (0x22) na złączu Ext. - level TTL
+D25	Wyjście bit 0 portu 34 Z80 (0x22) na złączu Ext. - level TTL
 D33	Audio out
 D32	Ekran TFT - LED podświetlenie
-D35	WOLNY
+D35	wejście bit 0 portu 34 Z80 (0x22) na złączu Ext. - level TTL
 D34	Wszystkie 4 IRQ z modułów MPR121	Zajęty (Input)
 VN	GPIO_39 WOLNY (Input)
-VP	GPIO_36 WOLNY (Input)
+VP	GPIO_36 wejście bit 1 portu 34 Z80 (0x22) na złączu Ext. - level TTL 
 EN	Ekran TFT – RST (Reset)	Zajęty (Reset)
+
+Złącze Ext. (Wszystkie sygnały 5V TTL):
+1 - GND
+2 - D16 [RxD]
+3 - D17 [TxD]
+4 - D25 [OUT(34) bit 0]
+5 - D26 [OUT(34) bit 1]
+6 - +5V
+7 - D35 [IN(34) bit 0]
+8 - D36 [IN(34) bit 1]
+
+UART:
+Jest to zapasowy UART ESP32 - nie ten do którego jest podłączone gniazdo USB.
+z80 OUT(33) wysyła bajt do drugiego uart esp32 który natychmiast zostaje wysłany przez TxD na pinie D17
+z80 IN(33) odbiera bajt z bufora drugiego uart esp32
+z80 OUT (32) ustawia baud rate : 0 (domyślnie) - 19200, 1 - 9600, 2 - 4800 , 3 - 2400 , 4 - 1200 , 5 - 600 , 6 - 300
+z80 IN(32) odczytuje wartość baud j.w.
+
+
+
 
 Mapa klawiatury.
 Cztery moduły HW-017-MPR121:
@@ -98,6 +124,7 @@ Cztery moduły HW-017-MPR121:
 	9 - "ENTER"
 	10 - "P"
 	11 - "0"
+Przyciski JOY_ to joystick, przycisk BOOT_EM ma pełnić taką samą funkcję jak przycisk BOOT na płytce esp32 w kodzie autora Rainbow (wyświetlanie głównego menu emulatora).
+Wciśnięcie BOOT_EM podczas trzymania JOY_FIRE albo JOY_UP zmienia rotacyjnie emulację joysticka: KEMPSTON, SINCLAIR1, SINCLAIR2, CURSOR, KEYBOARD (Q_A_O_P_SPACE)
 
-Uwaga! Kontroler 0x5C ma na wejściach 8,9,10,11 przyciski do masy - trzeba to odpowiednio skonfigurować.Kontroler 0x5B ma na wejściu 8 i 11 przyciski do masy - trzeba to odpowiednio skonfigurować.
-Przyciski JOY_ to joystick, przycisk BOOT_EM ma pełnić taką samą funkcję jak przycisk BOOT na płytce esp32 w kodzie autora (wyświetlanie głównego menu emulatora).
+
