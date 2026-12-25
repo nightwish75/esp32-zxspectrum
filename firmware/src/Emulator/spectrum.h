@@ -1,6 +1,10 @@
 #ifndef SPECTRUM_H
 #define SPECTRUM_H
 
+//needed for z80 OUT IN operations on esp32 pins
+#include <Arduino.h>
+#include "HardwareSerial.h"
+
 #include <stdint.h>
 #include <stdlib.h>
 #include "z80/z80.h"
