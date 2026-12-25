@@ -1,0 +1,4 @@
+D:\PROGRAMFILESY\Python3_15\Scripts\pio.exe run -e esp32-wroom32-custom -t clean
+ (czyszczenie)
+D:\PROGRAMFILESY\Python3_15\Scripts\pio.exe run -e esp32-wroom32-custom -t upload
+ (kompilacja z wgraniem)

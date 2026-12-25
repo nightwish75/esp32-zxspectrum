@@ -1,0 +1,103 @@
+﻿ESP32 WROOM 32 zwykły
+
+Lewa strona płytki (od góry w dół)
+
+
+Pin na płytce	Przypisanie w projekcie	Status
+
+3V3	Zasilanie (Ekran, SD, 4x MPR121)	Zasilanie
+GND	Masa wspólna	Masa
+D15	Czytnik SD – CS	Zajęty (HSPI)
+D2	(Wolny – warunkowy: wewnętrzna dioda LED)	WOLNY
+D4	Ekran TFT – DC (A0 / RS)	Zajęty (VSPI)
+D16	(Wolny – w pełni bezpieczny)	WOLNY
+D17	(Wolny – w pełni bezpieczny)	WOLNY
+D5	Ekran TFT – CS	Zajęty (VSPI)
+D18	Ekran TFT – SCK (SCLK)	Zajęty (VSPI)
+D19	Ekran TFT – MISO brak dotyku ale kontroler TFT ma taki pin
+D21	Klawiatura 4x MPR121 – SDA	Zajęty (I2C)
+RX0	GPIO_3 (Wolny – tylko jeśli nie używasz USB/Serial)
+TX0	GPIO_1 (Wolny – tylko jeśli nie używasz USB/Serial)
+D22	Klawiatura 4x MPR121 – SCL	Zajęty (I2C)
+D23	Ekran TFT – MOSI (SDI)	Zajęty (VSPI)
+
+
+
+Prawa strona płytki (od góry w dół)
+
+
+Pin na płytce	Przypisanie w projekcie	Status
+
+VIN	Wejście zasilania 5V (jeśli zasilasz z zewnątrz)	Zasilanie
+GND	Masa wspólna	Masa
+D13	Czytnik SD – MOSI	Zajęty (HSPI)
+D12	WOLNY (nie do użycia - wewnętrzny flash)
+D14	Czytnik SD – SCK	Zajęty (HSPI)
+D27	Czytnik SD – MISO	Zajęty (HSPI)
+D26	(Wolny – w pełni bezpieczny, DAC)	WOLNY
+D25	(Wolny – w pełni bezpieczny, DAC)	WOLNY
+D33	Audio out
+D32	Ekran TFT - LED podświetlenie
+D35	WOLNY
+D34	Wszystkie 4 IRQ z modułów MPR121	Zajęty (Input)
+VN	GPIO_39 WOLNY (Input)
+VP	GPIO_36 WOLNY (Input)
+EN	Ekran TFT – RST (Reset)	Zajęty (Reset)
+
+Mapa klawiatury.
+Cztery moduły HW-017-MPR121:
+1. adres 0x5A ,wejścia:
+	0 - "CAPS SHIFT"
+	1 - "A"
+	2 - "Q"
+	3 - "1"
+	4 - "Z"
+	5 - "S"
+	6 - "W"
+	7 - "2"
+	8 - "X"
+	9 - "D"
+	10 - "E"
+	11 - "3"
+2. adres 0x5B ,wejścia:
+	0 - "C"
+	1 - "F"
+	2 - "R"
+	3 - "4"
+	4 - "V"
+	5 - "G"
+	6 - "T"
+	7 - "5"
+	8 - JOY_FIRE switch to GND
+	9 - FX1
+	10 - FX2
+	11 - BOOT_EM switch to GND
+3. adres 0x5C ,wejścia:
+	0 - "B"
+	1 - "H"
+	2 - "Y"
+	3 - "6"
+	4 - "N"
+	5 - "J"
+	6 - "U"
+	7 - "7"
+	8 - JOY_LEFT switch to GND
+	9 - JOY_RIGHT switch to GND
+	10 - JOY_UP switch to GND
+	11 - JOY_DOWN switch to GND
+4. adres 0x5D ,wejścia:
+	0 - "M"
+	1 - "K"
+	2 - "I"
+	3 - "8"
+	4 - "SYMBOL_SHIFT"
+	5 - "L"
+	6 - "O"
+	7 - "9"
+	8 - "SPACE"
+	9 - "ENTER"
+	10 - "P"
+	11 - "0"
+
+Uwaga! Kontroler 0x5C ma na wejściach 8,9,10,11 przyciski do masy - trzeba to odpowiednio skonfigurować.Kontroler 0x5B ma na wejściu 8 i 11 przyciski do masy - trzeba to odpowiednio skonfigurować.
+Przyciski JOY_ to joystick, przycisk BOOT_EM ma pełnić taką samą funkcję jak przycisk BOOT na płytce esp32 w kodzie autora (wyświetlanie głównego menu emulatora).
