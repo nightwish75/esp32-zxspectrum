@@ -228,6 +228,33 @@ inline uint8_t z80_in(uint16_t port)
       return hwopt.portFF;
     }
   }
+
+   // --- PORT 0x20 (32): Odczyt baud rate UART2 ---
+  #ifdef UART2_RX
+  if ((port & 0xFF) == 0x20) {
+    extern uint8_t currentBaudIndex;
+    return currentBaudIndex;
+  }
+  
+  // --- PORT 0x21 (33): Odczyt bajtu z UART2 RX ---
+  if ((port & 0xFF) == 0x21) {
+    if (Serial2.available()) {
+      return Serial2.read();
+    }
+    return 0xFF; // Brak danych
+  }
+  #endif
+  
+  // --- PORT 0x22 (34): Odczyt GPIO IN (D35, D36) ---
+  #ifdef GPIO_IN_BIT0
+  if ((port & 0xFF) == 0x22) {
+    uint8_t data = 0;
+    if (digitalRead(GPIO_IN_BIT0)) data |= 0x01;
+    if (digitalRead(GPIO_IN_BIT1)) data |= 0x02;
+    return data;
+  }
+  #endif
+
   return 0xFF;
 }
 
@@ -257,6 +284,28 @@ inline void z80_out(uint16_t port, uint8_t data)
       mem.page(data);
     }
   }
+
+  // --- PORT 0x20 (32): Ustawienie baud rate UART2 ---
+  #ifdef UART2_RX
+  if ((port & 0xFF) == 0x20) {
+    extern void setUART2Baud(uint8_t index);
+    setUART2Baud(data & 0x07); // Tylko 3 bity (0-6)
+  }
+  
+  // --- PORT 0x21 (33): Wysłanie bajtu do UART2 TX ---
+  if ((port & 0xFF) == 0x21) {
+    Serial2.write(data);
+  }
+  #endif
+  
+  // --- PORT 0x22 (34): Zapis GPIO OUT (D25, D26) ---
+  #ifdef GPIO_OUT_BIT0
+  if ((port & 0xFF) == 0x22) {
+    digitalWrite(GPIO_OUT_BIT0, (data & 0x01) ? HIGH : LOW);
+    digitalWrite(GPIO_OUT_BIT1, (data & 0x02) ? HIGH : LOW);
+  }
+  #endif
+  
 }
 
   inline void toggleMicLevel() {

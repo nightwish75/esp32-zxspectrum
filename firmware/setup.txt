@@ -46,7 +46,7 @@ D33	Audio out
 D32	Ekran TFT - LED podświetlenie
 D35	wejście bit 0 portu 34 Z80 (0x22) na złączu Ext. - level TTL
 D34	Wszystkie 4 IRQ z modułów MPR121	Zajęty (Input)
-VN	GPIO_39 WOLNY (Input)
+VN	GPIO_39 Potencjometr podświetlenia TFT (ADC)	Zajęty (Input)
 VP	GPIO_36 wejście bit 1 portu 34 Z80 (0x22) na złączu Ext. - level TTL 
 EN	Ekran TFT – RST (Reset)	Zajęty (Reset)
 

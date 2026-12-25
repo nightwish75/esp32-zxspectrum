@@ -52,6 +52,48 @@
 #include "SerialInterface/Messages/MakeDirectory.h"
 #include "SerialInterface/Messages/RenameFile.h"
 #include "Input/MPR121Keyboard.h"
+// --- Zmienne do sterowania podświetleniem ---
+#ifdef BRIGHTNESS_POT
+#include "driver/ledc.h"
+
+int currentBrightness = 200; // Domyślnie 3/4 jasność
+unsigned long lastBrightnessUpdate = 0;
+#endif
+
+// --- UART2 i GPIO dla portów Z80 ---
+#ifdef UART2_RX
+#include "HardwareSerial.h"
+
+// Tabela baud rate dla portu 0x20
+const long baudRates[] = {19200, 9600, 4800, 2400, 1200, 600, 300};
+uint8_t currentBaudIndex = 0; // Domyślnie 19200 (index 0)
+
+void initUART2() {
+  Serial2.begin(baudRates[currentBaudIndex], SERIAL_8N1, UART2_RX, UART2_TX);
+  Serial.printf("UART2 initialized at %ld baud\n", baudRates[currentBaudIndex]);
+}
+
+void setUART2Baud(uint8_t index) {
+  if (index < 7) {
+    currentBaudIndex = index;
+    Serial2.updateBaudRate(baudRates[currentBaudIndex]);
+    Serial.printf("UART2 baud rate changed to %ld\n", baudRates[currentBaudIndex]);
+  }
+}
+#endif
+
+#ifdef GPIO_OUT_BIT0
+void initGPIO4Bit() {
+  pinMode(GPIO_OUT_BIT0, OUTPUT);
+  pinMode(GPIO_OUT_BIT1, OUTPUT);
+  pinMode(GPIO_IN_BIT0, INPUT);
+  pinMode(GPIO_IN_BIT1, INPUT);
+  digitalWrite(GPIO_OUT_BIT0, LOW);
+  digitalWrite(GPIO_OUT_BIT1, LOW);
+  Serial.println("GPIO 4-bit port initialized (D25,D26 OUT, D35,D36 IN)");
+}
+#endif
+
 MPR121Keyboard* mpr121Keyboard = nullptr;
 
 // --- Obsługa trybów joysticka ---
@@ -163,12 +205,16 @@ void setup(void)
   digitalWrite(BOARD_POWERON, HIGH);
   #endif
   Serial.begin(115200);
-  // for(int i = 0; i < 5; i++) {
-  //   BusyLight bl;
-  //   vTaskDelay(pdMS_TO_TICKS(1000));
-  //   Serial.println("Booting...");
-  // }
-  // print out avialable ram
+
+   // Inicjalizacja UART2 i GPIO
+  #ifdef UART2_RX
+  initUART2();
+  #endif
+  
+  #ifdef GPIO_OUT_BIT0
+  initGPIO4Bit();
+  #endif
+  
   Serial.printf("Free heap: %d\n", ESP.getFreeHeap());
   Serial.printf("Free PSRAM: %d\n", ESP.getFreePsram());
   #ifdef POWER_PIN
@@ -228,6 +274,24 @@ void setup(void)
   Display *tft = new ILI9341(TFT_CS, TFT_DC, TFT_RST, TFT_BL, TFT_WIDTH, TFT_HEIGHT);
   #endif
   HDMIDisplay *hdmiDisplay = nullptr; // new HDMIDisplay(GPIO_NUM_7);
+  
+  #ifdef BRIGHTNESS_POT
+  // Inicjalizacja ADC dla potencjometru
+  analogReadResolution(12);           // 12-bit ADC (0-4095)
+  analogSetAttenuation(ADC_11db);     // Pełny zakres 0-3.3V
+  analogSetPinAttenuation(BRIGHTNESS_POT, ADC_11db);
+  
+  // Inicjalizacja PWM dla podświetlenia TFT
+  ledcSetup(0, 5000, 8);              // Kanał 0, 5kHz, 8-bit (0-255)
+  ledcAttachPin(TFT_BL, 0);
+  ledcWrite(0, 200);                  // Start z ok. 3/4 jasności
+  
+  Serial.println("Brightness control initialized (pot on D39, PWM on D32)");
+#endif
+  
+  
+  
+  
   // navigation stack
   NavigationStack *navigationStack = new NavigationStack(tft, hdmiDisplay);
   // Audio output
@@ -400,4 +464,23 @@ void loop()
  if (mpr121Keyboard) {
     mpr121Keyboard->loop();
   }
+
+  #ifdef BRIGHTNESS_POT
+  // Regulacja podświetlenia co 100ms (nie obciąża CPU)
+  if (millis() - lastBrightnessUpdate > 100) {
+    lastBrightnessUpdate = millis();
+    
+    // Odczyt ADC (0-4095)
+    int potValue = analogRead(BRIGHTNESS_POT);
+    
+    // Mapowanie na zakres PWM (0-255)
+    int newBrightness = map(potValue, 0, 4095, 0, 255);
+    
+    // Histereza - zmiana tylko jeśli różnica > 2 (eliminuje drgania)
+    if (abs(newBrightness - currentBrightness) > 2) {
+      currentBrightness = newBrightness;
+      ledcWrite(0, currentBrightness);
+    }
+  }
+#endif
 }
