@@ -1,5 +1,4 @@
-# Name,   Type, SubType, Offset,  Size, Flags
-nvs,      data, nvs,     0x9000,   0x5000,
-factory,  app,  factory, 0x10000,  0x200000,
-spiffs,   data, spiffs,  0x210000, 0x5EF000,
-coredump, data, coredump,0x7FF000, 0x1000,
+# Name,   Type, SubType, Offset,   Size,     Flags
+nvs,      data, nvs,     0x9000,   0x5000,   # 20KB - ustawienia NVS
+factory,  app,  factory, 0x10000,  0x150000, # 1.3MB - aplikacja
+spiffs,   data, spiffs,  0x160000, 0x2A0000, # ~2.6MB - LittleFS/SPIFFS
