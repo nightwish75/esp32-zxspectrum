@@ -145,11 +145,13 @@ SDCard::SDCard(const char *mountPoint, gpio_num_t miso, gpio_num_t mosi, gpio_nu
       .flags = 0,
       .intr_flags = 0
   };
-  ret = spi_bus_initialize(spi_host_device_t(m_host.slot), &bus_cfg, SPI_DMA_CHAN);
-  if (ret != ESP_OK)
-  {
-    Serial.println("Failed to initialize bus.");
-    return;
+   ret = spi_bus_initialize(spi_host_device_t(m_host.slot), &bus_cfg, SPI_DMA_CHAN);
+  if (ret == ESP_ERR_INVALID_STATE) {
+      // Magistrala jest już zainicjowana (np. w main.cpp) - to jest OK, kontynuujemy
+      Serial.println("SPI bus already initialized, continuing...");
+  } else if (ret != ESP_OK) {
+      Serial.println("Failed to initialize bus.");
+      return;
   }
 
   // This initializes the slot without card detect (CD) and write protect (WP) signals.

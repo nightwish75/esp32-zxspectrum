@@ -85,7 +85,9 @@ TFTDisplay::TFTDisplay(gpio_num_t cs, gpio_num_t dc, gpio_num_t rst, gpio_num_t 
 {
   mDisplayLock = xSemaphoreCreateBinary();
   xSemaphoreGive(mDisplayLock);
-  pinMode(rst, OUTPUT);
+    if (rst != GPIO_NUM_NC) {
+      pinMode(rst, OUTPUT);
+  }
   pinMode(dc, OUTPUT);
   if (bl != GPIO_NUM_NC)
   {
