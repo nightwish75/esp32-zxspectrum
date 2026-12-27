@@ -83,7 +83,9 @@
 ST7789::ST7789(gpio_num_t cs, gpio_num_t dc, gpio_num_t rst, gpio_num_t bl, int width, int height)
     : TFTDisplay(cs, dc, rst, bl, width, height)
 {
-    pinMode(rst, OUTPUT);
+    if (rst != GPIO_NUM_NC) {
+        pinMode(rst, OUTPUT);
+    }
     if (bl != GPIO_NUM_NC) {
         pinMode(bl, OUTPUT);
         digitalWrite(bl, 0);
