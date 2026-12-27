@@ -225,31 +225,45 @@ void setup(void)
   Serial.println("Starting up");
   #ifdef TFT_MOSI
   Serial.println("Starting up SPI");
-  // Initialize SPI
-  // Inicjalizacja VSPI dla TFT
-spi_bus_config_t vspi_buscfg = {
-    .mosi_io_num = TFT_MOSI,
-    .miso_io_num = TFT_MISO,
-    .sclk_io_num = TFT_SCLK,
-    .quadwp_io_num = -1,
-    .quadhd_io_num = -1,
-    .max_transfer_sz = 65535,
-};
-spi_bus_initialize(SPI2_HOST, &vspi_buscfg, SPI_DMA_CH_AUTO);
-
-// Inicjalizacja HSPI dla SD Card
-spi_bus_config_t hspi_buscfg = {
-    .mosi_io_num = SD_CARD_MOSI,
-    .miso_io_num = SD_CARD_MISO,
-    .sclk_io_num = SD_CARD_CLK,
-    .quadwp_io_num = -1,
-    .quadhd_io_num = -1,
-    .max_transfer_sz = 65535,
-};
-spi_bus_initialize(SPI3_HOST, &hspi_buscfg, SPI_DMA_CH_AUTO);
-  ESP_ERROR_CHECK(spi_bus_initialize(SPI2_HOST, &buscfg, SPI_DMA_CH_AUTO));
-  Serial.println("SPI initialized");
+  
+  // Inicjalizacja VSPI (SPI2_HOST) dla TFT
+  spi_bus_config_t vspi_buscfg = {
+      .mosi_io_num = TFT_MOSI,
+      .miso_io_num = TFT_MISO,
+      .sclk_io_num = TFT_SCLK,
+      .quadwp_io_num = -1,
+      .quadhd_io_num = -1,
+      .data4_io_num = -1,
+      .data5_io_num = -1,
+      .data6_io_num = -1,
+      .data7_io_num = -1,
+      .max_transfer_sz = 65535,
+      .flags = SPICOMMON_BUSFLAG_MASTER,
+      .intr_flags = 0,
+  };
+  ESP_ERROR_CHECK(spi_bus_initialize(SPI2_HOST, &vspi_buscfg, SPI_DMA_CH_AUTO));
+  
+  // Inicjalizacja HSPI (SPI3_HOST) dla SD Card
+  #ifdef SD_CARD_MOSI
+  spi_bus_config_t hspi_buscfg = {
+      .mosi_io_num = SD_CARD_MOSI,
+      .miso_io_num = SD_CARD_MISO,
+      .sclk_io_num = SD_CARD_CLK,
+      .quadwp_io_num = -1,
+      .quadhd_io_num = -1,
+      .data4_io_num = -1,
+      .data5_io_num = -1,
+      .data6_io_num = -1,
+      .data7_io_num = -1,
+      .max_transfer_sz = 65535,
+      .flags = SPICOMMON_BUSFLAG_MASTER,
+      .intr_flags = 0,
+  };
+  ESP_ERROR_CHECK(spi_bus_initialize(SPI3_HOST, &hspi_buscfg, SPI_DMA_CH_AUTO));
   #endif
+  
+  Serial.println("SPI initialized");
+#endif
   // Files
   SDCard *sdFileSystem = nullptr;
   #ifdef USE_SDCARD
