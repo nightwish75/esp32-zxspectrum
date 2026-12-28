@@ -511,3 +511,9 @@ void setup(void)
     }
   }
 }
+
+// Puste loop() - wymagane przez Arduino/PlatformIO (framework-arduinoespressif32).
+// Cała logika pętli głównej znajduje się w setup() (while(true)).
+void loop(void)
+{
+}
