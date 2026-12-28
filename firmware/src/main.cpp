@@ -56,6 +56,10 @@
 #ifdef BRIGHTNESS_POT
 #include "driver/ledc.h"
 
+// Kanał LEDC dla podświetlenia TFT - MUSI być inny niż kanał buzera (kanał 0),
+// inaczej BuzzerOutput::start() przełącza ten sam kanał na pin buzera i ekran gaśnie.
+#define TFT_BL_LEDC_CHANNEL 1
+
 int currentBrightness = 200; // Domyślnie 3/4 jasność
 unsigned long lastBrightnessUpdate = 0;
 #endif
@@ -302,9 +306,11 @@ void setup(void)
   analogSetPinAttenuation(BRIGHTNESS_POT, ADC_11db);
   
   // Inicjalizacja PWM dla podświetlenia TFT
-  ledcSetup(0, 5000, 8);              // Kanał 0, 5kHz, 8-bit (0-255)
-  ledcAttachPin(TFT_BL, 0);
-  ledcWrite(0, 200);                  // Start z ok. 3/4 jasności
+  // Uwaga: kanał 0 jest zajęty przez BuzzerOutput (PWM audio) - używamy kanału 1,
+  // inaczej start audio odłącza pin podświetlenia od PWM i ekran gaśnie.
+  ledcSetup(TFT_BL_LEDC_CHANNEL, 5000, 8);   // 5kHz, 8-bit (0-255)
+  ledcAttachPin(TFT_BL, TFT_BL_LEDC_CHANNEL);
+  ledcWrite(TFT_BL_LEDC_CHANNEL, currentBrightness); // Start z ok. 3/4 jasności
   
   Serial.println("Brightness control initialized (pot on D39, PWM on D32)");
 #endif
@@ -499,7 +505,7 @@ void loop()
     // Histereza - zmiana tylko jeśli różnica > 2 (eliminuje drgania)
     if (abs(newBrightness - currentBrightness) > 2) {
       currentBrightness = newBrightness;
-      ledcWrite(0, currentBrightness);
+      ledcWrite(TFT_BL_LEDC_CHANNEL, currentBrightness);
     }
   }
 #endif
