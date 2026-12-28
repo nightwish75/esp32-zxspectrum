@@ -253,7 +253,7 @@ void setup(void)
       .flags = SPICOMMON_BUSFLAG_MASTER,
       .intr_flags = 0,
   };
-  ESP_ERROR_CHECK(spi_bus_initialize(SPI3_HOST, &vspi_buscfg, SPI_DMA_CH_AUTO));
+  ESP_ERROR_CHECK(spi_bus_initialize(TFT_SPI_HOST, &vspi_buscfg, SPI_DMA_CH_AUTO));
   
   // Inicjalizacja HSPI (SPI2_HOST) dla SD Card
   // Tylko gdy SD karta ma wydzielone piny SPI i osobny kontroler (HSPI/SPI3).
@@ -274,7 +274,7 @@ void setup(void)
       .flags = SPICOMMON_BUSFLAG_MASTER,
       .intr_flags = 0,
   };
-  ESP_ERROR_CHECK(spi_bus_initialize(SPI2_HOST, &hspi_buscfg, SPI_DMA_CH_AUTO));
+  ESP_ERROR_CHECK(spi_bus_initialize(SD_CARD_SPI_HOST, &hspi_buscfg, SPI_DMA_CH_AUTO));
   #endif
   
   Serial.println("SPI initialized");
