@@ -71,7 +71,7 @@ SDCard::SDCard(const char *mountPoint, gpio_num_t clk, gpio_num_t cmd, gpio_num_
 
 SDCard::SDCard(const char *mountPoint, gpio_num_t cs) {
   m_mountPoint = mountPoint;
-  m_host.max_freq_khz = SDMMC_FREQ_52M;
+  m_host.max_freq_khz = 10000;
   esp_err_t ret;
   // Options for mounting the filesystem.
   // If format_if_mount_failed is set to true, SD card will be partitioned and
