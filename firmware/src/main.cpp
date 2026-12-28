@@ -248,7 +248,10 @@ void setup(void)
   ESP_ERROR_CHECK(spi_bus_initialize(SPI2_HOST, &vspi_buscfg, SPI_DMA_CH_AUTO));
   
   // Inicjalizacja HSPI (SPI3_HOST) dla SD Card
-  #ifdef SD_CARD_MOSI
+  // Tylko gdy SD karta ma wydzielone piny SPI i osobny kontroler (HSPI/SPI3).
+  // Na ESP32-S3 istnieją tylko SPI2_HOST i SPI3_HOST = USB Serial/JTAG,
+  // więc tam SD musi dzielić magistralę VSPI z TFT (bez tej inicjalizacji).
+  #if defined(SD_CARD_MOSI) && defined(SD_CARD_SPI_HOST) && (SD_CARD_SPI_HOST == HSPI_HOST)
   spi_bus_config_t hspi_buscfg = {
       .mosi_io_num = SD_CARD_MOSI,
       .miso_io_num = SD_CARD_MISO,
