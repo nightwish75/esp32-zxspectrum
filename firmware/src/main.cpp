@@ -60,6 +60,14 @@
 // inaczej BuzzerOutput::start() przełącza ten sam kanał na pin buzera i ekran gaśnie.
 #define TFT_BL_LEDC_CHANNEL 1
 
+// Minimalna jasność po przeliczeniu z ADC potencjometru.
+// Chroni przed wygaszeniem podświetlenia, gdy wskaznik potencjometru jest
+// blisko masy lub pin ADC wisie w powietrzu i odczytuje ~0.
+#define MIN_BRIGHTNESS 40
+// Maksymalna dopuszczalna zmiana jasnosci na jedno okno pomiaru (plynne rampa).
+// Zabezpiecza przed skokiem 200 -> 0 przy zaklóceniu/szarpnieciu potencjometru.
+#define MAX_BRIGHTNESS_STEP 8
+
 int currentBrightness = 200; // Domyślnie 3/4 jasność
 unsigned long lastBrightnessUpdate = 0;
 #endif
@@ -302,6 +310,23 @@ void setup(void)
   #endif
   HDMIDisplay *hdmiDisplay = nullptr; // new HDMIDisplay(GPIO_NUM_7);
   
+  #ifdef TFT_ST7789
+  // Stabilizacja podświetlenia po inicjalizacji kontrolera ST7789 (PRZED LEDC!):
+  // ponowne SLPOUT + DISPON oraz wyłączenie autonomicznego ściemniania CABC
+  // (0x51=0x00, 0x53=0x24 PWM always-on, 0x55=0xFF). Bez tego niektóre klony
+  // ST7789 gaszą podświetlenie ~1s po starcie niezależnie od pinu BL.
+  {
+    const uint8_t zero = 0x00, alwaysOn = 0x24, full = 0xFF;
+    tft->writeCommand(0x11);                 // SLPOUT
+    delay(120);
+    tft->writeCommand(0x29);                 // DISPON
+    tft->writeCommand(0x51, &zero, 1);       // CTL1: CABC off
+    tft->writeCommand(0x53, &alwaysOn, 1);   // CTL2: backlight PWM always on
+    tft->writeCommand(0x55, &full, 1);       // LVL:  maksymalna jasność
+    Serial.println("Backlight stabilized (SLPOUT/DISPON/CABC-off)");
+  }
+  #endif
+
   #ifdef BRIGHTNESS_POT
   // Inicjalizacja ADC dla potencjometru
   analogReadResolution(12);           // 12-bit ADC (0-4095)
@@ -482,11 +507,26 @@ void setup(void)
     if (millis() - lastBrightnessUpdate > 100) {
       lastBrightnessUpdate = millis();
 
-      // Odczyt ADC (0-4095)
-      int potValue = analogRead(BRIGHTNESS_POT);
+      // Odczyt ADC (0-4095) - srednia z kilku probek, eliminuje szumy/skok
+      int potValue = 0;
+      for (int i = 0; i < 4; i++) {
+        potValue += analogRead(BRIGHTNESS_POT);
+      }
+      potValue /= 4;
 
-      // Mapowanie na zakres PWM (0-255)
-      int newBrightness = map(potValue, 0, 4095, 0, 255);
+      // Mapowanie na zakres PWM: od MIN_BRIGHTNESS do 255.
+      // Nigdy nie ustawiamy podswietlenia ponizej MIN_BRIGHTNESS -
+      // to zapobiega calkowitemu wygaszeniu ekranu, gdy wskaznik potencjometru
+      // jest blisko masy albo pin ADC odczytuje ~0 (np. wisiacy/luzny kabel).
+      int newBrightness = map(potValue, 0, 4095, MIN_BRIGHTNESS, 255);
+
+      // Rampa - zmianamaxymalnie o MAX_BRIGHTNESS_STEP na okno pomiaru.
+      // Chroni przed naglym skokiem jasnosci (np. 200 -> 0) przy zaklóceniu ADC.
+      if (newBrightness > currentBrightness + MAX_BRIGHTNESS_STEP) {
+        newBrightness = currentBrightness + MAX_BRIGHTNESS_STEP;
+      } else if (newBrightness < currentBrightness - MAX_BRIGHTNESS_STEP) {
+        newBrightness = currentBrightness - MAX_BRIGHTNESS_STEP;
+      }
 
       // Histereza - zmiana tylko jeśli różnica > 2 (eliminuje drgania)
       if (abs(newBrightness - currentBrightness) > 2) {

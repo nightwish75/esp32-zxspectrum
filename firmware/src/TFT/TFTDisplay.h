@@ -73,6 +73,16 @@ public:
     spi_device_release_bus(spi);
     xSemaphoreGive(mDisplayLock);
   }
+  // Wysyła komendę + dane do kontrolera TFT (używane np. do wymuszenia
+  // stanu podświetlenia / wyłączenia CABC po inicjalizacji panelu).
+  void writeCommand(uint8_t cmd, const uint8_t *data = nullptr, int len = 0) {
+    startWrite();
+    sendCmd(cmd);
+    if (data && len > 0) {
+      sendData(data, len);
+    }
+    endWrite();
+  }
 protected:
   void init();
   void sendCmd(uint8_t cmd);
