@@ -469,6 +469,31 @@ void setup(void)
   bool bootButtonWasPressed = false;
   while (true)
   {
+    // --- bywała logika z loop() -- wykonywana teraz tutaj, loop() nie istnieje ---
+    if (mpr121Keyboard) {
+      mpr121Keyboard->loop();
+    }
+
+#ifdef BRIGHTNESS_POT
+    // Regulacja podświetlenia co 100ms (nie obciąża CPU)
+    if (millis() - lastBrightnessUpdate > 100) {
+      lastBrightnessUpdate = millis();
+
+      // Odczyt ADC (0-4095)
+      int potValue = analogRead(BRIGHTNESS_POT);
+
+      // Mapowanie na zakres PWM (0-255)
+      int newBrightness = map(potValue, 0, 4095, 0, 255);
+
+      // Histereza - zmiana tylko jeśli różnica > 2 (eliminuje drgania)
+      if (abs(newBrightness - currentBrightness) > 2) {
+        currentBrightness = newBrightness;
+        ledcWrite(TFT_BL_LEDC_CHANNEL, currentBrightness);
+      }
+    }
+#endif
+
+    // --- obsługa przycisku BOOT ---
     vTaskDelay(100 / portTICK_PERIOD_MS);
     if (digitalRead(0) == LOW)
     {
@@ -482,31 +507,4 @@ void setup(void)
       bootButtonWasPressed = false;
     }
   }
-}
-
-unsigned long frame_millis;
-void loop()
-{
- if (mpr121Keyboard) {
-    mpr121Keyboard->loop();
-  }
-
-  #ifdef BRIGHTNESS_POT
-  // Regulacja podświetlenia co 100ms (nie obciąża CPU)
-  if (millis() - lastBrightnessUpdate > 100) {
-    lastBrightnessUpdate = millis();
-    
-    // Odczyt ADC (0-4095)
-    int potValue = analogRead(BRIGHTNESS_POT);
-    
-    // Mapowanie na zakres PWM (0-255)
-    int newBrightness = map(potValue, 0, 4095, 0, 255);
-    
-    // Histereza - zmiana tylko jeśli różnica > 2 (eliminuje drgania)
-    if (abs(newBrightness - currentBrightness) > 2) {
-      currentBrightness = newBrightness;
-      ledcWrite(TFT_BL_LEDC_CHANNEL, currentBrightness);
-    }
-  }
-#endif
 }
