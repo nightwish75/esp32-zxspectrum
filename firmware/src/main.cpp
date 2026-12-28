@@ -316,13 +316,16 @@ void setup(void)
   // (0x51=0x00, 0x53=0x24 PWM always-on, 0x55=0xFF). Bez tego niektóre klony
   // ST7789 gaszą podświetlenie ~1s po starcie niezależnie od pinu BL.
   {
+    // Zmienna tft jest zadeklarowana jako Display*, a writeCommand()
+    // istnieje w bazowej klasie TFTDisplay - potrzebny rzut w dół.
+    TFTDisplay *panel = static_cast<TFTDisplay *>(tft);
     const uint8_t zero = 0x00, alwaysOn = 0x24, full = 0xFF;
-    tft->writeCommand(0x11);                 // SLPOUT
+    panel->writeCommand(0x11);                 // SLPOUT
     delay(120);
-    tft->writeCommand(0x29);                 // DISPON
-    tft->writeCommand(0x51, &zero, 1);       // CTL1: CABC off
-    tft->writeCommand(0x53, &alwaysOn, 1);   // CTL2: backlight PWM always on
-    tft->writeCommand(0x55, &full, 1);       // LVL:  maksymalna jasność
+    panel->writeCommand(0x29);                 // DISPON
+    panel->writeCommand(0x51, &zero, 1);       // CTL1: CABC off
+    panel->writeCommand(0x53, &alwaysOn, 1);   // CTL2: backlight PWM always on
+    panel->writeCommand(0x55, &full, 1);       // LVL:  maksymalna jasność
     Serial.println("Backlight stabilized (SLPOUT/DISPON/CABC-off)");
   }
   #endif
