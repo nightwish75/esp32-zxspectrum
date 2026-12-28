@@ -494,7 +494,7 @@ void setup(void)
 #endif
 
     // --- obsługa przycisku BOOT ---
-    vTaskDelay(100 / portTICK_PERIOD_MS);
+    vTaskDelay(20);
     if (digitalRead(0) == LOW)
     {
       navigationStack->updateKey(SPECKEY_MENU, true);
