@@ -113,7 +113,7 @@ TFTDisplay::TFTDisplay(gpio_num_t cs, gpio_num_t dc, gpio_num_t rst, gpio_num_t 
       .post_cb = nullptr
   };
 
-  ESP_ERROR_CHECK(spi_bus_add_device(SPI2_HOST, &devcfg, &spi));
+  ESP_ERROR_CHECK(spi_bus_add_device(SPI3_HOST, &devcfg, &spi));
 
   _transaction = new SPITransactionInfo(DMA_BUFFER_SIZE);
   Serial.println("TFTDisplay created");

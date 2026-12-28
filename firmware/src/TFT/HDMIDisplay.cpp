@@ -28,7 +28,7 @@ HDMIDisplay::HDMIDisplay(gpio_num_t cs)
       .post_cb = nullptr
   };
   Serial.println("Adding SPI device for HDMI display");
-  ESP_ERROR_CHECK(spi_bus_add_device(SPI2_HOST, &devcfg, &spi));
+  ESP_ERROR_CHECK(spi_bus_add_device(SPI3_HOST, &devcfg, &spi));
   Serial.println("Allocating DMA buffer for HDMI display");
   dmaBuffer = (uint8_t *)heap_caps_malloc(6912 + 240 + 9, MALLOC_CAP_DMA);
 }

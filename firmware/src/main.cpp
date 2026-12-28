@@ -238,7 +238,7 @@ void setup(void)
   #ifdef TFT_MOSI
   Serial.println("Starting up SPI");
   
-  // Inicjalizacja VSPI (SPI2_HOST) dla TFT
+  // Inicjalizacja VSPI (SPI3_HOST) dla TFT
   spi_bus_config_t vspi_buscfg = {
       .mosi_io_num = TFT_MOSI,
       .miso_io_num = TFT_MISO,
@@ -253,9 +253,9 @@ void setup(void)
       .flags = SPICOMMON_BUSFLAG_MASTER,
       .intr_flags = 0,
   };
-  ESP_ERROR_CHECK(spi_bus_initialize(SPI2_HOST, &vspi_buscfg, SPI_DMA_CH_AUTO));
+  ESP_ERROR_CHECK(spi_bus_initialize(SPI3_HOST, &vspi_buscfg, SPI_DMA_CH_AUTO));
   
-  // Inicjalizacja HSPI (SPI3_HOST) dla SD Card
+  // Inicjalizacja HSPI (SPI2_HOST) dla SD Card
   // Tylko gdy SD karta ma wydzielone piny SPI i osobny kontroler (HSPI/SPI3).
   // Na ESP32-S3 istnieją tylko SPI2_HOST i SPI3_HOST = USB Serial/JTAG,
   // więc tam SD musi dzielić magistralę VSPI z TFT (bez tej inicjalizacji).
@@ -274,7 +274,7 @@ void setup(void)
       .flags = SPICOMMON_BUSFLAG_MASTER,
       .intr_flags = 0,
   };
-  ESP_ERROR_CHECK(spi_bus_initialize(SPI3_HOST, &hspi_buscfg, SPI_DMA_CH_AUTO));
+  ESP_ERROR_CHECK(spi_bus_initialize(SPI2_HOST, &hspi_buscfg, SPI_DMA_CH_AUTO));
   #endif
   
   Serial.println("SPI initialized");
