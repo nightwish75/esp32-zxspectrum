@@ -512,8 +512,11 @@ void setup(void)
   }
 }
 
-// Puste loop() - wymagane przez Arduino/PlatformIO (framework-arduinoespressif32).
+// Puste loop() - framework Arduino ESP32 wymaga symbolu o C++'owej nazwie "loop()"
+// (linker zgłasza: undefined reference to `loop()' z main.cpp frameworka).
+// Nie wolno dawać tego przed setup() ani w bloku #ifdef, ani jako "static" -
+// musi to być globalna definicja dokładnie tej sygnatury.
 // Cała logika pętli głównej znajduje się w setup() (while(true)).
-void loop(void)
+void loop()
 {
 }
