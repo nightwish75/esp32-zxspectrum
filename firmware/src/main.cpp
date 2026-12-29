@@ -319,13 +319,22 @@ void setup(void)
     // Zmienna tft jest zadeklarowana jako Display*, a writeCommand()
     // istnieje w bazowej klasie TFTDisplay - potrzebny rzut w dół.
     TFTDisplay *panel = static_cast<TFTDisplay *>(tft);
-    const uint8_t zero = 0x00, alwaysOn = 0x24, full = 0xFF;
+    //const uint8_t zero = 0x00, alwaysOn = 0x24, full = 0xFF;
     panel->writeCommand(0x11);                 // SLPOUT
     delay(120);
     panel->writeCommand(0x29);                 // DISPON
-    panel->writeCommand(0x51, &zero, 1);       // CTL1: CABC off
-    panel->writeCommand(0x53, &alwaysOn, 1);   // CTL2: backlight PWM always on
-    panel->writeCommand(0x55, &full, 1);       // LVL:  maksymalna jasność
+    delay(120);
+
+    const uint8_t max_brightness = 0xFF;
+    const uint8_t cabc_and_dd_off = 0x00; // 0x00 wyłącza zarówno CABC, jak i Display Dimming (DD)
+
+    panel->writeCommand(0x51, &max_brightness, 1);     // Wewnętrzna jasność kontrolera na maksimum
+    panel->writeCommand(0x53, &cabc_and_dd_off, 1);    // Wyłącz CABC i Display Dimming (naprawia "zjadanie" krawędzi tekstu)
+    panel->writeCommand(0x55, &max_brightness, 1);     // Minimalna jasność CABC na max (dodatkowe zabezpieczenie)
+ 
+    //panel->writeCommand(0x51, &zero, 1);       // CTL1: CABC off
+    //panel->writeCommand(0x53, &alwaysOn, 1);   // CTL2: backlight PWM always on
+    //panel->writeCommand(0x55, &full, 1);       // LVL:  maksymalna jasność
     Serial.println("Backlight stabilized (SLPOUT/DISPON/CABC-off)");
     // Obrót ekranu o 180 stopni (0=0°, 1=90°, 2=180°, 3=270°)
     const uint8_t madctl_180 = 0xA0; // TFT_MAD_MY | TFT_MAD_MV | TFT_MAD_RGB
@@ -521,6 +530,11 @@ void setup(void)
         potValue += analogRead(BRIGHTNESS_POT);
       }
       potValue /= 4;
+
+//tu testowo bypass potencjometru
+potValue = 4000; 
+
+
 
       // Mapowanie na zakres PWM: od MIN_BRIGHTNESS do 255.
       // Nigdy nie ustawiamy podswietlenia ponizej MIN_BRIGHTNESS -
