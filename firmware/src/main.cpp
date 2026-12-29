@@ -327,8 +327,13 @@ void setup(void)
     panel->writeCommand(0x53, &alwaysOn, 1);   // CTL2: backlight PWM always on
     panel->writeCommand(0x55, &full, 1);       // LVL:  maksymalna jasność
     Serial.println("Backlight stabilized (SLPOUT/DISPON/CABC-off)");
+    // Obrót ekranu o 180 stopni (0=0°, 1=90°, 2=180°, 3=270°)
+    const uint8_t madctl_180 = 0xA0; // TFT_MAD_MY | TFT_MAD_MV | TFT_MAD_RGB
+    panel->writeCommand(0x36, &madctl_180, 1); // 0x36 to adres rejestru TFT_MADCTL
+    Serial.println("Screen rotated 180 degrees (MADCTL = 0xA0)");
   }
   #endif
+   
 
   #ifdef BRIGHTNESS_POT
   // Inicjalizacja ADC dla potencjometru
