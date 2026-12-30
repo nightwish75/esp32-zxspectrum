@@ -65,14 +65,14 @@ void MPR121Keyboard::configureModule(uint8_t addr, uint8_t touchCount, uint8_t g
     }
     Wire.endTransmission();
 
-    // 5. Konfiguracja GPIO (zgodnie z datasheetem NXP MPR121: 0x73-0x78)
-    if (gpioMask8bit > 0) {
-        writeRegister(addr, 0x73, gpioMask8bit); // GPIO_CTL0: włącz pull-up/down
-        writeRegister(addr, 0x74, gpioMask8bit); // GPIO_CTL1: 1 = pull-up do 3.3V
-        writeRegister(addr, 0x77, gpioMask8bit); // GPIO_EN: włącz funkcję GPIO (ELE4-ELE11)
-        writeRegister(addr, 0x78, 0x00);         // GPIO_DIR: 0 = wejście (Input)
-    } else {
-        writeRegister(addr, 0x77, 0x00);
+    // 5. Konfiguracja GPIO (POPRAWIONE rejestry!)
+if (gpioMask8bit > 0) {
+    writeRegister(addr, 0x73, gpioMask8bit); // GPIO_CTL0: włącz pull-up/down
+    writeRegister(addr, 0x74, gpioMask8bit); // GPIO_CTL1: 1 = pull-up do 3.3V
+    writeRegister(addr, 0x76, 0x00);         // GPIO_DIR: 0 = wejście (Input) ← POPRAWIONE
+    writeRegister(addr, 0x77, gpioMask8bit); // GPIO_EN: włącz funkcję GPIO ← POPRAWIONE
+} else {
+    writeRegister(addr, 0x77, 0x00);         // GPIO_EN: wyłącz GPIO
     }
 
     // 6. Uruchom elektrody dotykowe z natychmiastowym załadowaniem baseline (0xC0)
