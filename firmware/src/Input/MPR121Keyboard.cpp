@@ -1,206 +1,171 @@
 #include "MPR121Keyboard.h"
 
-MPR121Keyboard::MPR121Keyboard(std::function<void(SpecKeys, bool)> keyCallback) 
-    : onKeyChange(keyCallback), irqPin(0), irqEnabled(false) {
+MPR121Keyboard::MPR121Keyboard(std::function<void(SpecKeys, bool)> keyCallback)
+    : onKeyChange(keyCallback) {
     for (int i = 0; i < 4; i++) {
         lastState[i] = 0;
     }
 }
 
 void MPR121Keyboard::begin() {
-    Wire.begin(21, 22);
-    
-    initMPR121_Touch(0x5A);
-    initMPR121_Touch(0x5D);
-    initMPR121_Hybrid_5C();
-    initMPR121_Hybrid_5B();
+    Wire.begin(MPR121_SDA_PIN, MPR121_SCL_PIN);
+    Wire.setClock(400000);
+
+    configureModule(0x5A, 12, 0x00); // 12x Touch
+    configureModule(0x5B, 8,  0xF0); // 8x Touch + 4x GPIO (ELE8-11: FIRE, FX1, FX2, MENU)
+    configureModule(0x5C, 8,  0xF0); // 8x Touch + 4x GPIO (ELE8-11: LEFT, RIGHT, UP, DOWN)
+    configureModule(0x5D, 12, 0x00); // 12x Touch
 }
 
 void MPR121Keyboard::attachIRQ(uint8_t pin) {
     irqPin = pin;
     irqEnabled = true;
-    pinMode(irqPin, INPUT_PULLUP);
+    pinMode(irqPin, INPUT); // GPIO 34 nie ma wewnętrznego pull-upa
 }
 
-
-void MPR121Keyboard::initMPR121_Touch(uint8_t addr) {
-    // 1. Stop
+void MPR121Keyboard::writeRegister(uint8_t addr, uint8_t reg, uint8_t value) {
     Wire.beginTransmission(addr);
-    Wire.write(0x5E); Wire.write(0x00);
+    Wire.write(reg);
+    Wire.write(value);
     Wire.endTransmission();
-    delay(1);
-
-    // 2. Progi dotyku i zwolnienia (dobre wartości domyślne)
-    Wire.beginTransmission(addr);
-    Wire.write(0x41); Wire.write(0x10); // Touch threshold
-    Wire.write(0x42); Wire.write(0x0A); // Release threshold
-    Wire.endTransmission();
-
-    // 3. Start: Tryb pracy (Run), 12 elektrod
-    Wire.beginTransmission(addr);
-    Wire.write(0x5E); Wire.write(0x8C); // Bit 7 = 1 (Run), Bity 0-3 = 12 (0x0C)
-    Wire.endTransmission();
-    delay(1);
 }
 
-void MPR121Keyboard::initMPR121_Hybrid_5C() {
-    uint8_t addr = 0x5C;
-    // 1. Stop
-    Wire.beginTransmission(addr);
-    Wire.write(0x5E); Wire.write(0x00);
-    Wire.endTransmission();
+void MPR121Keyboard::configureModule(uint8_t addr, uint8_t touchCount, uint8_t gpioMask8bit) {
+    // 1. Zatrzymaj układ przed zmianą rejestrów
+    writeRegister(addr, 0x5E, 0x00);
     delay(1);
 
-    // 2. GPIO Control 1: Włączenie trybu GPIO dla ELE8, ELE9, ELE10, ELE11 (bity 0,1,2,3)
+    // 2. Stabilne filtry baseline (zapobiegają "gubieniu" trzymanego SHIFT/SYMBOL)
     Wire.beginTransmission(addr);
-    Wire.write(0x74); Wire.write(0x0F); 
+    Wire.write(0x2B);
+    Wire.write(0x01); // MHDR
+    Wire.write(0x01); // NHDR
+    Wire.write(0x0E); // NCLR
+    Wire.write(0x00); // FDLR
+    Wire.write(0x01); // MHDF
+    Wire.write(0x01); // NHDF
+    Wire.write(0xFF); // NCLF
+    Wire.write(0x02); // FDLF
     Wire.endTransmission();
 
-    // 3. GPIO Pull-up Enable: Włączenie wewnętrznych rezystorów pull-up dla ELE8..11
+    // 3. Auto-Config na starcie (ACE=1, ARE=0) pod pady 8 mm
     Wire.beginTransmission(addr);
-    Wire.write(0x75); Wire.write(0x0F); 
+    Wire.write(0x7B); Wire.write(0x09); // AUTOCONFIG0
+    Wire.write(0x7D); Wire.write(180);  // UPLIMIT
+    Wire.write(0x7E); Wire.write(115);  // LOWLIMIT
+    Wire.write(0x7F); Wire.write(155);  // TARGETLIMIT
     Wire.endTransmission();
 
-    // 4. GPIO Direction: Ustawienie ELE8..11 jako WEJŚCIA (0 = input)
+    // 4. Progi dotyku i zwolnienia dla wszystkich 12 kanałów (0x41 - 0x58)
     Wire.beginTransmission(addr);
-    Wire.write(0x77); Wire.write(0x00); 
+    Wire.write(0x41);
+    for (int i = 0; i < 12; i++) {
+        Wire.write(MPR121_TOUCH_THRESHOLD);
+        Wire.write(MPR121_RELEASE_THRESHOLD);
+    }
     Wire.endTransmission();
 
-    // 5. Start: Tryb pracy (Run), ale skanowanie TYLKO 8 elektrod (ELE0-ELE7).
-    // ELE8-ELE11 są obsłużone przez GPIO i pominięte w skanowaniu pojemnościowym.
-    Wire.beginTransmission(addr);
-    Wire.write(0x5E); Wire.write(0x88); // Bit 7 = 1 (Run), Bity 0-3 = 8
-    Wire.endTransmission();
-    delay(1);
-}
+    // 5. Konfiguracja GPIO (zgodnie z datasheetem NXP MPR121: 0x73-0x78)
+    if (gpioMask8bit > 0) {
+        writeRegister(addr, 0x73, gpioMask8bit); // GPIO_CTL0: włącz pull-up/down
+        writeRegister(addr, 0x74, gpioMask8bit); // GPIO_CTL1: 1 = pull-up do 3.3V
+        writeRegister(addr, 0x77, gpioMask8bit); // GPIO_EN: włącz funkcję GPIO (ELE4-ELE11)
+        writeRegister(addr, 0x78, 0x00);         // GPIO_DIR: 0 = wejście (Input)
+    } else {
+        writeRegister(addr, 0x77, 0x00);
+    }
 
-void MPR121Keyboard::initMPR121_Hybrid_5B() {
-    uint8_t addr = 0x5B;
-    // 1. Stop
-    Wire.beginTransmission(addr);
-    Wire.write(0x5E); Wire.write(0x00);
-    Wire.endTransmission();
-    delay(1);
-
-    // 2. GPIO Control 1: Włączenie trybu GPIO dla ELE8, ELE9, ELE10, ELE11
-    //    bity 0, 1, 2, 3 = 0000 1111 = 0x0F
-    Wire.beginTransmission(addr);
-    Wire.write(0x74); Wire.write(0x0F); 
-    Wire.endTransmission();
-
-    // 3. GPIO Pull-up Enable: Włączenie pull-up dla ELE8..ELE11
-    Wire.beginTransmission(addr);
-    Wire.write(0x75); Wire.write(0x0F); 
-    Wire.endTransmission();
-
-    // 4. GPIO Direction: Ustawienie jako WEJŚCIA
-    Wire.beginTransmission(addr);
-    Wire.write(0x77); Wire.write(0x00); 
-    Wire.endTransmission();
-
-    // 5. Start: Tryb pracy (Run), 12 elektrod.
-    //    Rejestry GPIO nadpisują zachowanie pinów 8-11.
-    Wire.beginTransmission(addr);
-    Wire.write(0x5E); Wire.write(0x8C); // Bit 7 = 1 (Run), Bity 0-3 = 12 (0x0C)
-    Wire.endTransmission();
-    delay(1);
+    // 6. Uruchom elektrody dotykowe z natychmiastowym załadowaniem baseline (0xC0)
+    writeRegister(addr, 0x5E, 0xC0 | (touchCount & 0x0F));
+    delay(20);
 }
 
 uint16_t MPR121Keyboard::readTouchStatus(uint8_t addr) {
     Wire.beginTransmission(addr);
-    Wire.write(0x00); // Rejestr Touch Status LSB
+    Wire.write(0x00); // Rejestr Touch Status (odczyt kasuje flagę IRQ)
     Wire.endTransmission(false);
     Wire.requestFrom(addr, (uint8_t)2);
     if (Wire.available() >= 2) {
         uint16_t status = Wire.read();
         status |= (Wire.read() << 8);
-        return status;
+        return status & 0x0FFF;
     }
     return 0;
 }
 
 uint8_t MPR121Keyboard::readGPIOStatus(uint8_t addr) {
     Wire.beginTransmission(addr);
-    Wire.write(0x76); // Rejestr GPIO Data
+    Wire.write(0x75); // Rejestr GPIO_DATA (odczyt stanu pinów ELE4-ELE11)
     Wire.endTransmission(false);
     Wire.requestFrom(addr, (uint8_t)1);
     if (Wire.available() >= 1) {
         return Wire.read();
     }
-    return 0xFF; // Domyślnie wysoki (nie wciśnięty, dzięki pull-up)
+    return 0xFF;
 }
 
 SpecKeys MPR121Keyboard::getKeyFromPin(uint8_t module, uint8_t pin) {
-    // Moduł 1 (0x5A) - czysty dotyk
     if (module == 0) {
-        const SpecKeys map[] = {SPECKEY_SHIFT, SPECKEY_A, SPECKEY_Q, SPECKEY_1, SPECKEY_Z, SPECKEY_S, SPECKEY_W, SPECKEY_2, SPECKEY_X, SPECKEY_D, SPECKEY_E, SPECKEY_3};
+        const SpecKeys map[] = {
+            SPECKEY_SHIFT, SPECKEY_A, SPECKEY_Q, SPECKEY_1,
+            SPECKEY_Z, SPECKEY_S, SPECKEY_W, SPECKEY_2,
+            SPECKEY_X, SPECKEY_D, SPECKEY_E, SPECKEY_3
+        };
         return map[pin];
     }
-    // Moduł 2 (0x5B) - hybryda (piny 8-11 to GPIO)
-if (module == 1) {
-    const SpecKeys map[] = {
-        SPECKEY_C,      // pin 0
-        SPECKEY_F,      // pin 1
-        SPECKEY_R,      // pin 2
-        SPECKEY_4,      // pin 3
-        SPECKEY_V,      // pin 4
-        SPECKEY_G,      // pin 5
-        SPECKEY_T,      // pin 6
-        SPECKEY_5,      // pin 7
-        JOYK_FIRE,      // pin 8  - GPIO
-        SPECKEY_FX1,    // pin 9  - GPIO (NOWY)
-        SPECKEY_FX2,    // pin 10 - GPIO (NOWY)
-        SPECKEY_MENU    // pin 11 - GPIO (BOOT_EM)
-    };
-    return map[pin];
-}
-    // Moduł 3 (0x5C) - hybryda (piny 8-11 to GPIO)
+    if (module == 1) {
+        const SpecKeys map[] = {
+            SPECKEY_C, SPECKEY_F, SPECKEY_R, SPECKEY_4,
+            SPECKEY_V, SPECKEY_G, SPECKEY_T, SPECKEY_5,
+            JOYK_FIRE, SPECKEY_FX1, SPECKEY_FX2, SPECKEY_MENU
+        };
+        return map[pin];
+    }
     if (module == 2) {
-        const SpecKeys map[] = {SPECKEY_B, SPECKEY_H, SPECKEY_Y, SPECKEY_6, SPECKEY_N, SPECKEY_J, SPECKEY_U, SPECKEY_7, JOYK_LEFT, JOYK_RIGHT, JOYK_UP, JOYK_DOWN};
+        const SpecKeys map[] = {
+            SPECKEY_B, SPECKEY_H, SPECKEY_Y, SPECKEY_6,
+            SPECKEY_N, SPECKEY_J, SPECKEY_U, SPECKEY_7,
+            JOYK_LEFT, JOYK_RIGHT, JOYK_UP, JOYK_DOWN
+        };
         return map[pin];
     }
-    // Moduł 4 (0x5D) - czysty dotyk
     if (module == 3) {
-        const SpecKeys map[] = {SPECKEY_M, SPECKEY_K, SPECKEY_I, SPECKEY_8, SPECKEY_SYMB, SPECKEY_L, SPECKEY_O, SPECKEY_9, SPECKEY_SPACE, SPECKEY_ENTER, SPECKEY_P, SPECKEY_0};
+        const SpecKeys map[] = {
+            SPECKEY_M, SPECKEY_K, SPECKEY_I, SPECKEY_8,
+            SPECKEY_SYMB, SPECKEY_L, SPECKEY_O, SPECKEY_9,
+            SPECKEY_SPACE, SPECKEY_ENTER, SPECKEY_P, SPECKEY_0
+        };
         return map[pin];
     }
     return SPECKEY_NONE;
 }
 
 void MPR121Keyboard::loop() {
-    // Sprawdź czy IRQ jest aktywne (LOW)
-    if (irqEnabled) {
-        // Odczytuj tak długo, aż IRQ wróci do HIGH
-        while (digitalRead(irqPin) == LOW) {
-            checkAllModules();
+    bool timerElapsed = (millis() - lastPollTime >= 10);
+    bool irqTriggered = (irqEnabled && digitalRead(irqPin) == LOW);
+
+    if (irqTriggered || timerElapsed) {
+        if (timerElapsed) {
+            lastPollTime = millis();
         }
-    } else {
-        // Fallback: polling bez IRQ (np. co 10ms)
-        static unsigned long lastPoll = 0;
-        if (millis() - lastPoll > 10) {
-            lastPoll = millis();
-            checkAllModules();
-        }
+        checkAllModules();
     }
 }
 
 void MPR121Keyboard::checkAllModules() {
     for (int i = 0; i < 4; i++) {
         uint8_t addr = addresses[i];
-        
-        // Odczyt rejestru statusu dotyku (0x00) - to czyści IRQ w danym module
+        bool hasGPIO = (addr == 0x5B || addr == 0x5C);
+
         uint16_t currentTouch = readTouchStatus(addr);
-        uint8_t currentGPIO = readGPIOStatus(addr);
+        uint8_t currentGPIO = hasGPIO ? readGPIOStatus(addr) : 0xFF;
 
         for (int pin = 0; pin < 12; pin++) {
             bool isPressed = false;
-            bool isGPIOPin = false;
-            
-            if (addr == 0x5C && pin >= 8) isGPIOPin = true;
-            if (addr == 0x5B && pin >= 8) isGPIOPin = true;  // Piny 8, 9, 10, 11 to GPIO
 
-            if (isGPIOPin) {
-                isPressed = ((currentGPIO & (1 << (pin - 8))) == 0);
+            if (hasGPIO && pin >= 8) {
+                uint8_t gpioBit = pin - 4; // ELE8..11 -> bity 4..7
+                isPressed = ((currentGPIO & (1 << gpioBit)) == 0);
             } else {
                 isPressed = ((currentTouch & (1 << pin)) != 0);
             }
@@ -209,10 +174,10 @@ void MPR121Keyboard::checkAllModules() {
 
             if (isPressed != prevPressed) {
                 SpecKeys key = getKeyFromPin(i, pin);
-                if (key != SPECKEY_NONE) {
+                if (key != SPECKEY_NONE && onKeyChange) {
                     onKeyChange(key, isPressed);
                 }
-                
+
                 if (isPressed) {
                     lastState[i] |= (1 << pin);
                 } else {
@@ -222,4 +187,3 @@ void MPR121Keyboard::checkAllModules() {
         }
     }
 }
-
