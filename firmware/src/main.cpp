@@ -331,11 +331,7 @@ void setup(void)
     panel->writeCommand(0x51, &max_brightness, 1);     // Wewnętrzna jasność kontrolera na maksimum
     panel->writeCommand(0x53, &cabc_and_dd_off, 1);    // Wyłącz CABC i Display Dimming (naprawia "zjadanie" krawędzi tekstu)
     panel->writeCommand(0x55, &max_brightness, 1);     // Minimalna jasność CABC na max (dodatkowe zabezpieczenie)
- 
-    //panel->writeCommand(0x51, &zero, 1);       // CTL1: CABC off
-    //panel->writeCommand(0x53, &alwaysOn, 1);   // CTL2: backlight PWM always on
-    //panel->writeCommand(0x55, &full, 1);       // LVL:  maksymalna jasność
-    Serial.println("Backlight stabilized (SLPOUT/DISPON/CABC-off)");
+
     // Obrót ekranu o 180 stopni (0=0°, 1=90°, 2=180°, 3=270°)
     const uint8_t madctl_180 = 0xA0; // TFT_MAD_MY | TFT_MAD_MV | TFT_MAD_RGB
     panel->writeCommand(0x36, &madctl_180, 1); // 0x36 to adres rejestru TFT_MADCTL
@@ -344,25 +340,6 @@ void setup(void)
   #endif
    
 
-  #ifdef BRIGHTNESS_POT
-  // Inicjalizacja ADC dla potencjometru
-  analogReadResolution(12);           // 12-bit ADC (0-4095)
-  analogSetAttenuation(ADC_11db);     // Pełny zakres 0-3.3V
-  analogSetPinAttenuation(BRIGHTNESS_POT, ADC_11db);
-  
-  // Inicjalizacja PWM dla podświetlenia TFT
-  // Uwaga: kanał 0 jest zajęty przez BuzzerOutput (PWM audio) - używamy kanału 1,
-  // inaczej start audio odłącza pin podświetlenia od PWM i ekran gaśnie.
-  ledcSetup(TFT_BL_LEDC_CHANNEL, 5000, 8);   // 5kHz, 8-bit (0-255)
-  ledcAttachPin(TFT_BL, TFT_BL_LEDC_CHANNEL);
-  ledcWrite(TFT_BL_LEDC_CHANNEL, currentBrightness); // Start z ok. 3/4 jasności
-  
-  Serial.println("Brightness control initialized (pot on D39, PWM on D32)");
-#endif
-  
-  
-  
-  
   // navigation stack
   NavigationStack *navigationStack = new NavigationStack(tft, hdmiDisplay);
   // Audio output
@@ -465,9 +442,6 @@ void setup(void)
   }
   MainMenuScreen menuPicker(*tft, hdmiDisplay, audioOutput, files);
   navigationStack->push(&menuPicker);
-  // start off the keyboard and feed keys into the active scene
-  // SerialKeyboard *keyboard = new SerialKeyboard([&](SpecKeys key, bool down)
-  //                                               { navigationStack->updateKey(key, down); if (down) { navigationStack->pressKey(key); } });
 
 // start up the nunchuk controller and feed events into the active screen
 #ifdef NUNCHUK_CLOCK
