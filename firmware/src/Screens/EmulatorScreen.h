@@ -22,15 +22,16 @@ class EmulatorScreen : public Screen
     FILE *audioFile = nullptr;
     void triggerLoadTape();
     bool isLoading = false;
+    bool readyToStart = false;
+    bool machineStarted = false;
   public:
     EmulatorScreen(Display &tft, HDMIDisplay *hdmiDisplay, AudioOutput *audioOutput, IFiles *files);
+    ~EmulatorScreen();
     void updateKey(SpecKeys key, uint8_t state);
     void pressKey(SpecKeys key);
-    void run(std::string filename, models_enum model);
+    bool run(std::string filename, models_enum model);
     void pause();
     void resume();
-    void didAppear() {
-      resume();
-    }
+    void didAppear();
     void loadTape(std::string filename);
 };

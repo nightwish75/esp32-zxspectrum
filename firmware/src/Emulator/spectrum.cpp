@@ -48,11 +48,21 @@ int oldkeys[16] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 ZXSpectrum::ZXSpectrum()
 {
   z80Regs = (Z80Regs *)malloc(sizeof(Z80Regs));
-  z80Regs->userInfo = this;
+  if (z80Regs) {
+    z80Regs->userInfo = this;
+  }
+}
+
+ZXSpectrum::~ZXSpectrum()
+{
+  free(z80Regs);
 }
 
 void ZXSpectrum::reset()
 {
+  if (!z80Regs) {
+    return;
+  }
   Z80Reset(z80Regs);
   Z80FlagTables();
 }
@@ -168,11 +178,9 @@ bool ZXSpectrum::init_spectrum(int model)
   {
   // only 48K supported for now
   case SPECMDL_48K:
-    init_48k();
-    return true;
+    return init_48k();
   case SPECMDL_128K:
-    init_128k();
-    return true;
+    return init_128k();
   }
   return false;
 }
@@ -189,6 +197,9 @@ void ZXSpectrum::reset_spectrum(Z80Regs *regs)
 
 bool ZXSpectrum::init_48k()
 {
+  if (!mem.initialize(SPECMDL_48K)) {
+    return false;
+  }
   // ULA config
   hwopt.emulate_FF = 1;
   hwopt.ts_lebo = 24;    // left border t states
@@ -218,6 +229,9 @@ bool ZXSpectrum::init_48k()
 
 bool ZXSpectrum::init_16k()
 {
+  if (!mem.initialize(SPECMDL_16K)) {
+    return false;
+  }
   // ULA config
   hwopt.emulate_FF = 1;
   hwopt.ts_lebo = 24;    // left border t states
@@ -248,6 +262,9 @@ bool ZXSpectrum::init_16k()
 
 bool ZXSpectrum::init_128k()
 {
+  if (!mem.initialize(SPECMDL_128K)) {
+    return false;
+  }
   // ULA config
   hwopt.emulate_FF = 1;
   hwopt.ts_lebo = 24;    // left border t states

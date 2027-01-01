@@ -65,16 +65,28 @@ public:
   void run48K()
   {
     EmulatorScreen *emulatorScreen = new EmulatorScreen(m_tft, m_hdmiDisplay, m_audioOutput, m_files);
-    emulatorScreen->run("", models_enum::SPECMDL_48K);
-    // touchKeyboard->setToggleMode(true);
+    if (!emulatorScreen->run("", models_enum::SPECMDL_48K)) {
+      delete emulatorScreen;
+      m_navigationStack->push(new ErrorScreen(
+          {"Emulator could not start", "not enough memory", "see serial log"},
+          m_tft, m_hdmiDisplay, m_audioOutput, m_files));
+      return;
+    }
     m_navigationStack->push(emulatorScreen);
+    // touchKeyboard->setToggleMode(true);
   }
   void run128K()
   {
     EmulatorScreen *emulatorScreen = new EmulatorScreen(m_tft, m_hdmiDisplay, m_audioOutput, m_files);
-    emulatorScreen->run("", models_enum::SPECMDL_128K);
-    // touchKeyboard->setToggleMode(true);
+    if (!emulatorScreen->run("", models_enum::SPECMDL_128K)) {
+      delete emulatorScreen;
+      m_navigationStack->push(new ErrorScreen(
+          {"Emulator could not start", "not enough memory", "see serial log"},
+          m_tft, m_hdmiDisplay, m_audioOutput, m_files));
+      return;
+    }
     m_navigationStack->push(emulatorScreen);
+    // touchKeyboard->setToggleMode(true);
   }
 
   template <class FilterPickerScreen_T> void showAlphabetPicker(

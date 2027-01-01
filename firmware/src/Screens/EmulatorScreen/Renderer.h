@@ -65,18 +65,32 @@ public:
       {
         Serial.println("Failed to allocate screen buffer");
       }
-      memset(screenBuffer, 0, 6912);
       currentScreenBuffer = (uint8_t *)malloc(6912);
       if (currentScreenBuffer == NULL)
       {
         Serial.println("Failed to allocate current screen buffer");
       }
-      memset(currentScreenBuffer, 0, 6912);
       m_displaySemaphore = xSemaphoreCreateBinary();
+      if (pixelBuffer && screenBuffer && currentScreenBuffer && m_displaySemaphore) {
+        memset(screenBuffer, 0, 6912);
+        memset(currentScreenBuffer, 0, 6912);
+      } else {
+        Serial.println("Failed to initialize renderer buffers");
+      }
     }
-    void start() {
-      xTaskCreatePinnedToCore(displayTask, "displayTask", 8192, this, 1, NULL, 1);
+    bool isReady() const {
+      return pixelBuffer && screenBuffer && currentScreenBuffer && m_displaySemaphore;
+    }
+    bool start() {
+      if (!isReady()) {
+        return false;
+      }
+      if (xTaskCreatePinnedToCore(displayTask, "displayTask", 8192, this, 1, NULL, 1) != pdPASS) {
+        Serial.println("Failed to start renderer task");
+        return false;
+      }
       isRunning = true;
+      return true;
     }
     ~Renderer() {
       free(pixelBuffer);
@@ -125,4 +139,8 @@ public:
     }
     bool isShowingMenu = false;
     bool isShowingTimeTravel = false;
+    bool timeTravelAvailable = false;
+    void setTimeTravelAvailable(bool available) {
+      timeTravelAvailable = available;
+    }
 };
