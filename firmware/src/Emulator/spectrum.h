@@ -8,6 +8,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <new>
+#include <esp_heap_caps.h>
 #include "z80/z80.h"
 #include "keyboard_defs.h"
 #include <string.h>
@@ -119,27 +120,37 @@ class Memory {
     bool initialize(models_enum model) {
       bool newlyAllocatedRom[2] = {false, false};
       bool newlyAllocatedBanks[8] = {false};
-      auto allocatePage = [](MemoryPage *page, bool &newlyAllocated) {
+      auto allocatePage = [](MemoryPage *page, bool &newlyAllocated, const char *kind, int index) {
         if (!page) {
+          Serial.printf("Failed to allocate Spectrum %s metadata %d\n", kind, index);
           return false;
         }
         newlyAllocated = page->data == nullptr;
-        return page->allocate();
+        if (!page->allocate()) {
+          Serial.printf(
+              "Failed to allocate Spectrum %s %d (free heap=%u, largest 8-bit block=%u)\n",
+              kind,
+              index,
+              static_cast<unsigned>(ESP.getFreeHeap()),
+              static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_8BIT)));
+          return false;
+        }
+        return true;
       };
 
-      bool allocated = allocatePage(rom[0], newlyAllocatedRom[0]);
+      bool allocated = allocatePage(rom[0], newlyAllocatedRom[0], "ROM", 0);
       if (model == SPECMDL_128K) {
         if (allocated) {
-          allocated = allocatePage(rom[1], newlyAllocatedRom[1]);
+          allocated = allocatePage(rom[1], newlyAllocatedRom[1], "ROM", 1);
         }
         for (int i = 0; allocated && i < 8; i++) {
-          allocated = allocatePage(banks[i], newlyAllocatedBanks[i]);
+          allocated = allocatePage(banks[i], newlyAllocatedBanks[i], "RAM bank", i);
         }
       } else {
         const int requiredBanks[] = {0, 2, 5};
         for (int bank : requiredBanks) {
           if (allocated) {
-            allocated = allocatePage(banks[bank], newlyAllocatedBanks[bank]);
+            allocated = allocatePage(banks[bank], newlyAllocatedBanks[bank], "RAM bank", bank);
           }
         }
       }
