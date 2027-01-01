@@ -239,9 +239,12 @@ void Renderer::drawMenu() {
     m_tft.loadFont(GillSans_15_vlw);
     m_tft.setTextColor(TFT_WHITE, TFT_BLACK);
     
-    Point menuSize = m_tft.measureString("1-Time Travel  2-Snapshot  ENTER-Resume");
+    const char *menuText = timeTravelAvailable
+        ? "1-Time Travel  2-Snapshot  ENTER-Resume"
+        : "Time Travel off  2-Snapshot  ENTER-Resume";
+    Point menuSize = m_tft.measureString(menuText);
     int centerX = (m_tft.width() - menuSize.x) / 2;
-    m_tft.drawString("1-Time Travel  2-Snapshot  ENTER-Resume", centerX, 0);
+    m_tft.drawString(menuText, centerX, 0);
 
     // Draw the volume control
     const char *volumeText = "<5       Volume       8>";

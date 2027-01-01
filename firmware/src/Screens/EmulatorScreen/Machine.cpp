@@ -27,7 +27,9 @@ void Machine::runEmulator() {
         renderer->resetFrameCount();
         cycleCount = 0;
         // save the state of the machine for time travel
-        timeTravel->record(machine);
+        if (timeTravel) {
+          timeTravel->record(machine);
+        }
         Serial.printf("Free heap: %d\n", ESP.getFreeHeap());
         Serial.printf("Free PSRAM: %d\n", ESP.getFreePsram());
       }
@@ -47,8 +49,14 @@ void Machine::runEmulator() {
 Machine::Machine(Renderer *renderer, AudioOutput *audioOutput, std::function<void()> romLoadingRoutineHitCallback)
 : renderer(renderer), audioOutput(audioOutput), romLoadingRoutineHitCallback(romLoadingRoutineHitCallback) {
   Serial.println("Creating machine");
-  machine = new ZXSpectrum();
-  timeTravel = new TimeTravel();
+  machine = new (std::nothrow) ZXSpectrum();
+  timeTravel = new (std::nothrow) TimeTravel();
+}
+
+Machine::~Machine()
+{
+  delete timeTravel;
+  delete machine;
 }
 
 void Machine::updateKey(SpecKeys key, uint8_t state) {
@@ -57,11 +65,19 @@ void Machine::updateKey(SpecKeys key, uint8_t state) {
   }
 }
 
-void Machine::setup(models_enum model) {
+bool Machine::setup(models_enum model) {
   Serial.println("Setting up machine");
+  if (!machine || !machine->z80Regs) {
+    Serial.println("Failed to allocate Spectrum machine state");
+    return false;
+  }
   machine->reset();
-  machine->init_spectrum(model);
+  if (!machine->init_spectrum(model)) {
+    Serial.println("Failed to initialize Spectrum memory");
+    return false;
+  }
   machine->reset_spectrum(machine->z80Regs);
+  return true;
 }
 
 void Machine::start(FILE *audioFile) {

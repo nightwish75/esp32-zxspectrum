@@ -3,6 +3,7 @@
 #include "PickerScreen.h"
 #include "../Files/Files.h"
 #include "EmulatorScreen.h"
+#include "ErrorScreen.h"
 
 class GameFilePickerScreen : public PickerScreen<FileInfoPtr>
 {
@@ -36,7 +37,13 @@ class GameFilePickerScreen : public PickerScreen<FileInfoPtr>
         emulatorScreen = new EmulatorScreen(m_tft, m_hdmiDisplay, m_audioOutput, m_files);
         // TODO - we should pick the machine to run on - 48k or 128k
         // there's no way to know from the file name or the file contents
-        emulatorScreen->run(item->getPath(), models_enum::SPECMDL_48K);
+        if (!emulatorScreen->run(item->getPath(), models_enum::SPECMDL_48K)) {
+          delete emulatorScreen;
+          m_navigationStack->push(new ErrorScreen(
+              {"Emulator could not start", "not enough memory", "see serial log"},
+              m_tft, m_hdmiDisplay, m_audioOutput, m_files));
+          return;
+        }
         m_navigationStack->push(emulatorScreen);
       }
       void onBack() {

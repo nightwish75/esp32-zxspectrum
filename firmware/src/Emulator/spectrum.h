@@ -7,6 +7,7 @@
 
 #include <stdint.h>
 #include <stdlib.h>
+#include <new>
 #include "z80/z80.h"
 #include "keyboard_defs.h"
 #include <string.h>
@@ -64,47 +65,109 @@ typedef struct
 
 class MemoryPage {
 public:
-  bool isDirty;
-  uint8_t *data;
+  bool isDirty = false;
+  uint8_t *data = nullptr;
   MemoryPage() {
-    isDirty = false;
+  }
+  ~MemoryPage() {
+    free(data);
+  }
+  bool allocate() {
+    if (data) {
+      return true;
+    }
     data = (uint8_t *) malloc(0x4000);
+    if (!data) {
+      return false;
+    }
     memset(data, 0, 0x4000);
+    return true;
+  }
+  void release() {
+    free(data);
+    data = nullptr;
+    isDirty = false;
   }
 };
 
 class Memory {
   public:
     uint8_t hwBank = 0;
+    models_enum model = SPECMDL_UNKNOWN;
     MemoryPage *rom[2] = {0};
     MemoryPage *banks[8] = {0};
     // track is a memory bank is dirty
-    MemoryPage *currentScreen;
-    MemoryPage *mappedMemory[4];
+    MemoryPage *currentScreen = nullptr;
+    MemoryPage *mappedMemory[4] = {0};
     Memory() {
-      // allocate space for the rom
+      // Allocate page metadata now; allocate page contents after the model is known.
       for (int i = 0; i < 2; i++) {
-        rom[i] = new MemoryPage();
-        if (rom[i] == nullptr || rom[i]->data == nullptr) {
-          printf("Failed to allocate ROM");
-        }
+        rom[i] = new (std::nothrow) MemoryPage();
       }
-      // allocate space for the memory banks
       for (int i = 0; i < 8; i++) {
-        banks[i] = new MemoryPage();
-        if (banks[i] == nullptr || banks[i]->data == nullptr) {
-          printf("Failed to allocate RAM");
+        banks[i] = new (std::nothrow) MemoryPage();
+      }
+    }
+    ~Memory() {
+      for (MemoryPage *page : rom) {
+        delete page;
+      }
+      for (MemoryPage *page : banks) {
+        delete page;
+      }
+    }
+    bool initialize(models_enum model) {
+      bool newlyAllocatedRom[2] = {false, false};
+      bool newlyAllocatedBanks[8] = {false};
+      auto allocatePage = [](MemoryPage *page, bool &newlyAllocated) {
+        if (!page) {
+          return false;
+        }
+        newlyAllocated = page->data == nullptr;
+        return page->allocate();
+      };
+
+      bool allocated = allocatePage(rom[0], newlyAllocatedRom[0]);
+      if (model == SPECMDL_128K) {
+        if (allocated) {
+          allocated = allocatePage(rom[1], newlyAllocatedRom[1]);
+        }
+        for (int i = 0; allocated && i < 8; i++) {
+          allocated = allocatePage(banks[i], newlyAllocatedBanks[i]);
+        }
+      } else {
+        const int requiredBanks[] = {0, 2, 5};
+        for (int bank : requiredBanks) {
+          if (allocated) {
+            allocated = allocatePage(banks[bank], newlyAllocatedBanks[bank]);
+          }
         }
       }
-      // wire up the default memory configuration - this will work for the 48k model and is the default for the 128k model
+      if (!allocated) {
+        printf("Failed to allocate Spectrum memory\n");
+        for (int i = 0; i < 2; i++) {
+          if (newlyAllocatedRom[i] && rom[i]) rom[i]->release();
+        }
+        for (int i = 0; i < 8; i++) {
+          if (newlyAllocatedBanks[i] && banks[i]) banks[i]->release();
+        }
+        return false;
+      }
+
+      this->model = model;
+      hwBank = 0;
       mappedMemory[0] = rom[0];
       mappedMemory[1] = banks[5];
       mappedMemory[2] = banks[2];
       mappedMemory[3] = banks[0];
       currentScreen = banks[5];
+      return true;
     }
     // handle the 128k paging
     void page(uint8_t newHwBank, bool force = false) {
+      if (model != SPECMDL_128K) {
+        return;
+      }
       // check to see if paging has been disabled
       if ((hwBank & 32) && !force) {
         return;
@@ -136,6 +199,10 @@ class Memory {
       printf("Loading ROM %d\n", rom_len);
       int romCount = rom_len / 0x4000;
       for (int i = 0; i < romCount; i++) {
+        if (!rom[i] || !rom[i]->data) {
+          printf("ROM memory is unavailable\n");
+          return;
+        }
         printf("Copying ROM %d\n", i);
         memcpy(rom[i]->data, rom_data + (i * 0x4000), 0x4000);
       }
@@ -158,6 +225,7 @@ public:
   bool romLoadingRoutineHit = false;
 
   ZXSpectrum();
+  ~ZXSpectrum();
   void reset();
   int runForFrame(AudioOutput *audioOutput, FILE *audioFile);
   inline int runForCycles(int cycles)

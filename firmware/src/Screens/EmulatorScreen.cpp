@@ -63,15 +63,32 @@ EmulatorScreen::EmulatorScreen(Display &tft, HDMIDisplay *hdmiDisplay, AudioOutp
                         {
     Serial.println("ROM loading routine hit");
     triggerLoadTape(); });
-  gameLoader = new GameLoader(machine, renderer, audioOutput);
+  if (renderer) {
+    renderer->setTimeTravelAvailable(machine && machine->isTimeTravelAvailable());
+  }
+  if (machine && renderer) {
+    gameLoader = new GameLoader(machine, renderer, audioOutput);
+  }
 }
 
-void EmulatorScreen::run(std::string filename, models_enum model)
+EmulatorScreen::~EmulatorScreen()
 {
+  delete gameLoader;
+  delete machine;
+  delete renderer;
+}
+
+bool EmulatorScreen::run(std::string filename, models_enum model)
+{
+  if (!machine || !renderer || !renderer->isReady() || !machine->setup(model)) {
+    Serial.println("Emulator could not start");
+    return false;
+  }
   m_tft.fillScreen(TFT_BLACK);
-  renderer->start();
+  if (!renderer->start()) {
+    return false;
+  }
   auto bl = BusyLight();
-  machine->setup(model);
   if (filename.size() > 0)
   {
     // check for tap or tpz files
@@ -91,7 +108,22 @@ void EmulatorScreen::run(std::string filename, models_enum model)
     }
   }
   // audioFile = fopen("/fs/audio.raw", "wb");
-  machine->start(audioFile);
+  readyToStart = true;
+  return true;
+}
+
+void EmulatorScreen::didAppear()
+{
+  if (!readyToStart) {
+    return;
+  }
+  if (!machineStarted) {
+    machineStarted = true;
+    renderer->resume();
+    machine->start(audioFile);
+  } else {
+    resume();
+  }
 }
 
 void EmulatorScreen::pause()
@@ -162,10 +194,11 @@ void EmulatorScreen::pressKey(SpecKeys key)
   } else if (renderer->isShowingMenu) 
   {
     if (key == SPECKEY_1) {
-      renderer->isShowingMenu = false;
-      renderer->isShowingTimeTravel = true;
-      machine->startTimeTravel();
-      renderer->forceRedraw();
+      if (machine->startTimeTravel()) {
+        renderer->isShowingMenu = false;
+        renderer->isShowingTimeTravel = true;
+        renderer->forceRedraw();
+      }
     }
     else if (key == SPECKEY_2) {
       renderer->isShowingMenu = false;

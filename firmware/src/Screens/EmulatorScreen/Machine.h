@@ -5,6 +5,8 @@
 #include <list>
 #include <vector>
 #include <deque>
+#include <new>
+#include <Arduino.h>
 #include "Renderer.h"
 #include "../../Emulator/spectrum.h"
 #include "../../Serial.h"
@@ -40,6 +42,7 @@ private:
   std::deque<TimeTravelInstant *> timeTravelInstants;
   // pool of memory banks that we can reuse
   std::list<MemoryBank *> memoryBanks;
+  bool enabled = false;
   bool ensureMemoryBanks(size_t required) {
     while(memoryBanks.size() < required && timeTravelInstants.size() > 0) {
       TimeTravelInstant *oldestInstant = timeTravelInstants.front();
@@ -53,40 +56,79 @@ private:
   }
 public:
   TimeTravel() {
-    // allocate some memory banks
+    if (!psramFound()) {
+      Serial.println("Time travel disabled: PSRAM is not available");
+      return;
+    }
+
     for (int i = 0; i < 240; i++) {
-      MemoryBank *memoryBank = new MemoryBank();
+      MemoryBank *memoryBank = new (std::nothrow) MemoryBank();
       if (!memoryBank) {
-        Serial.println("Could not allocate memory bank");
-        return;
+        break;
       }
       memoryBank->data = (uint8_t *) ps_malloc(0x4000);
       if (!memoryBank->data) {
-        Serial.println("Could not allocate memory bank data");
-        return;
+        delete memoryBank;
+        break;
       }
       memoryBanks.push_back(memoryBank);
     }
+    if (memoryBanks.size() != 240) {
+      Serial.println("Time travel disabled: could not allocate its PSRAM buffer");
+      for (MemoryBank *memoryBank : memoryBanks) {
+        free(memoryBank->data);
+        delete memoryBank;
+      }
+      memoryBanks.clear();
+      return;
+    }
+    enabled = true;
+  }
+  ~TimeTravel() {
+    for (MemoryBank *memoryBank : memoryBanks) {
+      free(memoryBank->data);
+      delete memoryBank;
+    }
+    for (TimeTravelInstant *instant : timeTravelInstants) {
+      for (MemoryBank *memoryBank : instant->memoryBanks) {
+        free(memoryBank->data);
+        delete memoryBank;
+      }
+      delete instant;
+    }
+  }
+  bool isEnabled() const {
+    return enabled;
   }
   size_t size() {
     return timeTravelInstants.size();
   }
   // record the current state of the machine
   bool record(ZXSpectrum *machine) {
+    if (!enabled) {
+      return false;
+    }
     // how many memory banks do we need?
     int memoryBankCount = 0;
     for(int i = 0; i<8; i++) {
-      if (machine->mem.banks[i]->isDirty) {
+      if (machine->mem.banks[i] && machine->mem.banks[i]->isDirty) {
         memoryBankCount++;
       }
     }
-    ensureMemoryBanks(memoryBankCount);
+    if (!ensureMemoryBanks(memoryBankCount)) {
+      Serial.println("Time travel skipped: no memory banks available");
+      return false;
+    }
     Serial.printf("Saving %d memory banks\n", memoryBankCount);
     // create a new time travel instant
-    TimeTravelInstant *instant = new TimeTravelInstant();
+    TimeTravelInstant *instant = new (std::nothrow) TimeTravelInstant();
+    if (!instant) {
+      Serial.println("Time travel skipped: could not allocate snapshot metadata");
+      return false;
+    }
     // copy the memory banks
     for(int i = 0; i<8; i++) {
-      if (machine->mem.banks[i]->isDirty) {
+      if (machine->mem.banks[i] && machine->mem.banks[i]->isDirty) {
         MemoryBank *memoryBank = memoryBanks.front();
         memoryBanks.pop_front();
         memoryBank->index = i;
@@ -167,8 +209,9 @@ class Machine {
     std::function<void()> romLoadingRoutineHitCallback;
   public:
     Machine(Renderer *renderer, AudioOutput *audioOutput, std::function<void()> romLoadingRoutineHitCallback);
+    ~Machine();
     void updateKey(SpecKeys key, uint8_t state);
-    void setup(models_enum model);
+    bool setup(models_enum model);
     void start(FILE *audioFile);
     void pause() {
       isRunning = false;
@@ -176,11 +219,20 @@ class Machine {
     void resume() {
       isRunning = true;
     }
-    void startTimeTravel() {
+    bool startTimeTravel() {
+      if (!timeTravel || !timeTravel->isEnabled()) {
+        return false;
+      }
       // record the current state
-      timeTravel->record(machine);
+      if (!timeTravel->record(machine)) {
+        return false;
+      }
       timeTravelPosition = timeTravel->size() - 1;
       Serial.printf("Starting time travel %d\n", timeTravelPosition);
+      return true;
+    }
+    bool isTimeTravelAvailable() const {
+      return timeTravel && timeTravel->isEnabled();
     }
     void stepBack() {
       if (timeTravelPosition > 0) {

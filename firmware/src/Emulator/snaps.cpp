@@ -210,7 +210,9 @@ bool loadZ80Version1(ZXSpectrum *speccy, uint8_t *buffer, FILE *fp)
   // only 48K is supported
   if (speccy->hwopt.hw_model != SPECMDL_48K)
   {
-    speccy->init_spectrum(SPECMDL_48K);
+    if (!speccy->init_spectrum(SPECMDL_48K)) {
+      return false;
+    }
   }
   // get the file size
   fseek(fp, 0, SEEK_END);
@@ -425,7 +427,10 @@ bool LoadSNA(ZXSpectrum *speccy, const char *filename)
 
   if (speccy->hwopt.hw_model != model)
   {
-    speccy->init_spectrum(model);
+    if (!speccy->init_spectrum(model)) {
+      fclose(fp);
+      return false;
+    }
   }
   fseek(fp, 0, SEEK_SET);
   fread(buffer, 27, 1, fp);
