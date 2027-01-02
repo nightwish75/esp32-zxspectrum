@@ -3,7 +3,8 @@ Main reason was poor performance touch keyboard made with CD4026 ICs so I decide
 My first attempt was with regular Esp32-WROOM module since it has enough computing power yet it lacks memory (no PSRAM) - it was poor choice since base RAM is barely enough for 48k ZXSpectrum emulation.
 Even that required hard maneuvers to make it work. 
 So I went after Esp32-S3-N8R2 - because i got one already :P.
-This also required to scrap TimeTravel feature - which was huge memory eater - it can only run on R8 esp.
+This also required me to scrap TimeTravel feature - which was huge memory eater - it can only run on R8 esp.
+
 My additions:
 - 4 x MPR121 touch modules for keyboard.
 - micro-joystick on my board + emulation switching between KEMPSTON, SINCLAIR1, SINCLAIR2, CURSOR and Q_A_O_P_SPACE KEYBOARD (many games don't have KEMPSTON).
