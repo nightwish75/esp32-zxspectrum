@@ -1,54 +1,63 @@
-﻿ESP32 WROOM 32 zwykły 30-pinowy
-Wyświetlacz TFT 3.2" bez touch z czytnikiem SD na sterowniku ST7789 (ten tańszy)
+﻿ESP32-S3-N8R2
+Wyświetlacz TFT 3.2" bez touch z czytnikiem SD na sterowniku ST7789
 Klawiatura dotykowa na 4 modułach MPR121
 Moduł powerbanku 1s ze wskaźnikiem poziomu naładowania
-konwerter poziomów 3,3v <-> TTL (4 linie)
+konwerter poziomów 3,3v <-> TTL (12 lini)
 mikro joystick cyfrowy
 ...i inne drobne pierdoły.
 
 Lewa strona płytki ESP32 (od góry w dół)
-
-
 Pin na płytce	Przypisanie w projekcie	
 
-3V3	Zasilanie (Ekran, SD, 4x MPR121)	Zasilanie
-GND	Masa wspólna	Masa
-D15	Czytnik SD – CS	Zajęty (HSPI)
-D2	(Wolny – warunkowy: wewnętrzna dioda LED)	WOLNY
-D4	Ekran TFT – DC (A0 / RS)	Zajęty (VSPI)
-D16	RxD UART odbiera bajt poleceniem Z80 IN(33) (0x21) poziomy TTL na złączu Ext.
-D17	TxD UART wysyła bajt poleceniem Z80 OUT(33) (0x21) poziomy TTL na złączu Ext.
-D5	Ekran TFT – CS	Zajęty (VSPI)
-D18	Ekran TFT – SCK (SCLK)	Zajęty (VSPI)
-D19	Ekran TFT – MISO brak dotyku ale kontroler TFT ma taki pin
-D21	Klawiatura 4x MPR121 – SDA	Zajęty (I2C)
-RX0	GPIO_3 (Wolny – tylko jeśli nie używasz USB/Serial)
-TX0	GPIO_1 (Wolny – tylko jeśli nie używasz USB/Serial)
-D22	Klawiatura 4x MPR121 – SCL	Zajęty (I2C)
-D23	Ekran TFT – MOSI (SDI)	Zajęty (VSPI)
-
-
+3V3	Zasilanie
+3V3 	Zasilanie
+RST	Ekran TFT – RST (Reset)
+4	bit 0 portu 35 Z80 (0x23) na złączu Ext. - level TTL
+5	bit 1 portu 35 Z80 (0x23) na złączu Ext. - level TTL
+6	bit 0 portu 34 Z80 (0x22) na złączu Ext. - level TTL
+7	bit 1 portu 34 Z80 (0x22) na złączu Ext. - level TTL
+15	bit 2 portu 34 Z80 (0x22) na złączu Ext. - level TTL
+16	bit 3 portu 34 Z80 (0x22) na złączu Ext. - level TTL
+17	bit 4 portu 34 Z80 (0x22) na złączu Ext. - level TTL
+18	bit 5 portu 34 Z80 (0x22) na złączu Ext. - level TTL
+8	bit 6 portu 34 Z80 (0x22) na złączu Ext. - level TTL
+3	N.C. JTAG strapping
+46	N.C. Flash_enable strapping
+9	bit 7 portu 34 Z80 (0x22) na złączu Ext. - level TTL
+10	Ekran TFT – CS
+11	Ekran TFT – MOSI (SPI2_HOST) 
+12	Ekran TFT – SCK (SPI2_HOST) 
+13	Ekran TFT – MISO (SPI2_HOST) 
+14	Ekran TFT – DC
+5Vin	Wejście zasilania 5V
+GND	Masa
 
 Prawa strona płytki (od góry w dół)
-
-
 Pin na płytce	Przypisanie w projekcie	
 
-VIN	Wejście zasilania 5V (jeśli zasilasz z zewnątrz)	Zasilanie
-GND	Masa wspólna	Masa
-D13	Czytnik SD – MOSI	Zajęty (HSPI)
-D12	WOLNY (nie do użycia - wewnętrzny flash)
-D14	Czytnik SD – SCK	Zajęty (HSPI)
-D27	Czytnik SD – MISO	Zajęty (HSPI)
-D26	Wyjście bit 1 portu 34 Z80 (0x22) na złączu Ext. - level TTL
-D25	Wyjście bit 0 portu 34 Z80 (0x22) na złączu Ext. - level TTL
-D33	Audio out
-D32	Ekran TFT - LED podświetlenie
-D35	wejście bit 0 portu 34 Z80 (0x22) na złączu Ext. - level TTL
-D34	Wszystkie 4 IRQ z modułów MPR121	Zajęty (Input)
-VN	GPIO_39 Potencjometr podświetlenia TFT (ADC)	Zajęty (Input)
-VP	GPIO_36 wejście bit 1 portu 34 Z80 (0x22) na złączu Ext. - level TTL 
-EN	Ekran TFT – RST (Reset)	Zajęty (Reset)
+GND	Masa
+Tx	N.C. COM Tx
+Rx	N.C. COM Rx
+1	RxD UART1 odbiera bajt poleceniem Z80 IN(33) (0x21) poziomy TTL na złączu Ext
+2	TxD UART1 wysyła bajt poleceniem Z80 OUT(33) (0x21) poziomy TTL na złączu Ext
+42	Czytnik SD – CS
+41	Czytnik SD – MOSI (SPI3_HOST)
+40	Czytnik SD – MISO (SPI3_HOST)
+39	Czytnik SD – SCK (SPI3_HOST)
+38	N.C. Int. Diode 
+37	Wszystkie 4 IRQ z modułów MPR121 
+36	Klawiatura 4x MPR121 – SCL (I2C)
+35	Klawiatura 4x MPR121 – SDA (I2C)
+0	N.C. Boot strapping
+45	N.C. Flash Strapping
+48	N.C. Int. Diode
+47	N.C WOLNY
+21	Audio out
+20	N.C. USB OTG D+
+19	N.C. USB OTG D-
+GND	Masa
+GND	Masa
+
 
 Złącze Ext. (Wszystkie sygnały 5V TTL):
 1 - GND
@@ -61,12 +70,14 @@ Złącze Ext. (Wszystkie sygnały 5V TTL):
 8 - D36 [IN(34) bit 1]
 
 UART:
-Jest to zapasowy UART ESP32 - nie ten do którego jest podłączone gniazdo USB.
-z80 OUT(33) wysyła bajt do drugiego uart esp32 który natychmiast zostaje wysłany przez TxD na pinie D17
-z80 IN(33) odbiera bajt z bufora drugiego uart esp32
+Jest to zapasowy UART1 ESP32 - nie ten do którego jest podłączone gniazdo USB.
+z80 OUT(33) wysyła bajt do UART1 esp32 który natychmiast zostaje wysłany przez TxD na pinie GPIO_2
+z80 IN(33) odbiera bajt z bufora UART1 esp32
 z80 OUT (32) ustawia baud rate : 0 (domyślnie) - 19200, 1 - 9600, 2 - 4800 , 3 - 2400 , 4 - 1200 , 5 - 600 , 6 - 300
 z80 IN(32) odczytuje wartość baud j.w.
-
+z80 OUT(34) i IN(34) to 8-bit port na pinach GPIO:6,7,15,16,17,18,8,9 (od bit 0 do bit 7)
+z80 OUT(35) i IN(35) to 2 bity na pinach GPIO:4,5 (bit 0, bit 1)
+Porty są podłączone do konwertera poziomów który powinien zadbać o kierunkowość automatycznie.
 
 
 
