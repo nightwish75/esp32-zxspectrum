@@ -4,9 +4,25 @@
 #include <functional>
 #include "Emulator/keyboard_defs.h"
 
+#ifdef MPR121_SDA
+#define MPR121_SDA_PIN MPR121_SDA
+#else
 #define MPR121_SDA_PIN 21
+#endif
+
+#ifdef MPR121_SCL
+#define MPR121_SCL_PIN MPR121_SCL
+#else
 #define MPR121_SCL_PIN 22
-#define MPR121_IRQ_PIN 34 // Wymaga zewnętrznego rezystora pull-up 4.7k-10k do 3.3V
+#endif
+
+#ifdef MPR121_IRQ
+#define MPR121_IRQ_PIN MPR121_IRQ
+#elif defined(MPR121_SDA)
+#define MPR121_IRQ_PIN 37
+#else
+#define MPR121_IRQ_PIN 34
+#endif
 
 // Progi czułości dobrane pod papier + folię 200 µm (ok. 0.3 mm izolacji)
 #define MPR121_TOUCH_THRESHOLD   18

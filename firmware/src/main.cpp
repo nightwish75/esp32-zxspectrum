@@ -94,15 +94,40 @@ void setUART2Baud(uint8_t index) {
 }
 #endif
 
-#ifdef GPIO_OUT_BIT0
+#if defined(GPIO1_BIT0) || defined(GPIO_OUT_BIT0) || defined(GPIO2_BIT0) || defined(GPIO_IN_BIT0)
 void initGPIO4Bit() {
-  pinMode(GPIO_OUT_BIT0, OUTPUT);
-  pinMode(GPIO_OUT_BIT1, OUTPUT);
+  #ifdef GPIO1_BIT0
+  pinMode(GPIO1_BIT0, INPUT);
+  pinMode(GPIO1_BIT1, INPUT);
+  pinMode(GPIO1_BIT2, INPUT);
+  pinMode(GPIO1_BIT3, INPUT);
+  pinMode(GPIO1_BIT4, INPUT);
+  pinMode(GPIO1_BIT5, INPUT);
+  pinMode(GPIO1_BIT6, INPUT);
+  pinMode(GPIO1_BIT7, INPUT);
+  #else
+  #ifdef GPIO_OUT_BIT0
+  pinMode(GPIO_OUT_BIT0, INPUT);
+  pinMode(GPIO_OUT_BIT1, INPUT);
+  #ifdef GPIO_OUT_BIT7
+  pinMode(GPIO_OUT_BIT2, INPUT);
+  pinMode(GPIO_OUT_BIT3, INPUT);
+  pinMode(GPIO_OUT_BIT4, INPUT);
+  pinMode(GPIO_OUT_BIT5, INPUT);
+  pinMode(GPIO_OUT_BIT6, INPUT);
+  pinMode(GPIO_OUT_BIT7, INPUT);
+  #endif
+  #endif
+  #endif
+
+  #ifdef GPIO2_BIT0
+  pinMode(GPIO2_BIT0, INPUT);
+  pinMode(GPIO2_BIT1, INPUT);
+  #elif defined(GPIO_IN_BIT0)
   pinMode(GPIO_IN_BIT0, INPUT);
   pinMode(GPIO_IN_BIT1, INPUT);
-  digitalWrite(GPIO_OUT_BIT0, LOW);
-  digitalWrite(GPIO_OUT_BIT1, LOW);
-  Serial.println("GPIO 4-bit port initialized (D25,D26 OUT, D35,D36 IN)");
+  #endif
+  Serial.println("Z80 GPIO ports initialized");
 }
 #endif
 
@@ -223,7 +248,7 @@ void setup(void)
   initUART2();
   #endif
   
-  #ifdef GPIO_OUT_BIT0
+  #if defined(GPIO1_BIT0) || defined(GPIO_OUT_BIT0) || defined(GPIO2_BIT0) || defined(GPIO_IN_BIT0)
   initGPIO4Bit();
   #endif
   
@@ -238,8 +263,8 @@ void setup(void)
   #ifdef TFT_MOSI
   Serial.println("Starting up SPI");
   
-  // Inicjalizacja VSPI (SPI3_HOST) dla TFT
-  spi_bus_config_t vspi_buscfg = {
+  // Inicjalizacja magistrali SPI2_HOST/FSPI dla TFT
+  spi_bus_config_t fspi_buscfg = {
       .mosi_io_num = TFT_MOSI,
       .miso_io_num = TFT_MISO,
       .sclk_io_num = TFT_SCLK,
@@ -253,28 +278,10 @@ void setup(void)
       .flags = SPICOMMON_BUSFLAG_MASTER,
       .intr_flags = 0,
   };
-  ESP_ERROR_CHECK(spi_bus_initialize(TFT_SPI_HOST, &vspi_buscfg, SPI_DMA_CH_AUTO));
-  
-  // Inicjalizacja HSPI (SPI2_HOST) dla SD Card
-  // Tylko gdy SD karta ma wydzielone piny SPI i osobny kontroler (HSPI/SPI3).
-  // Na ESP32-S3 istnieją tylko SPI2_HOST i SPI3_HOST = USB Serial/JTAG,
-  // więc tam SD musi dzielić magistralę VSPI z TFT (bez tej inicjalizacji).
-  #if defined(SD_CARD_MOSI) && defined(SD_CARD_SPI_HOST) && (SD_CARD_SPI_HOST == HSPI_HOST)
-  spi_bus_config_t hspi_buscfg = {
-      .mosi_io_num = SD_CARD_MOSI,
-      .miso_io_num = SD_CARD_MISO,
-      .sclk_io_num = SD_CARD_CLK,
-      .quadwp_io_num = -1,
-      .quadhd_io_num = -1,
-      .data4_io_num = -1,
-      .data5_io_num = -1,
-      .data6_io_num = -1,
-      .data7_io_num = -1,
-      .max_transfer_sz = 65535,
-      .flags = SPICOMMON_BUSFLAG_MASTER,
-      .intr_flags = 0,
-  };
-  ESP_ERROR_CHECK(spi_bus_initialize(SD_CARD_SPI_HOST, &hspi_buscfg, SPI_DMA_CH_AUTO));
+  #ifdef TFT_SPI_HOST
+  ESP_ERROR_CHECK(spi_bus_initialize(TFT_SPI_HOST, &fspi_buscfg, SPI_DMA_CH_AUTO));
+  #else
+  ESP_ERROR_CHECK(spi_bus_initialize(SPI3_HOST, &fspi_buscfg, SPI_DMA_CH_AUTO));
   #endif
   
   Serial.println("SPI initialized");
@@ -432,7 +439,7 @@ void setup(void)
       });
       
   mpr121Keyboard->begin();
-  mpr121Keyboard->attachIRQ(34);  // Zgodnie z setup.txt: D34 jako wspólne IRQ
+  mpr121Keyboard->attachIRQ();
 
 
   // create the directory structure

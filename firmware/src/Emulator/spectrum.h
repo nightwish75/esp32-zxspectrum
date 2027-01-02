@@ -328,9 +328,67 @@ inline uint8_t z80_in(uint16_t port)
   }
   #endif
   
-  // --- PORT 0x22 (34): Odczyt GPIO IN (D35, D36) ---
-  #ifdef GPIO_IN_BIT0
+  // --- PORT 0x22 (34): Odczyt 8-bitowego GPIO ---
+  #ifdef GPIO1_BIT0
   if ((port & 0xFF) == 0x22) {
+    pinMode(GPIO1_BIT0, INPUT);
+    pinMode(GPIO1_BIT1, INPUT);
+    pinMode(GPIO1_BIT2, INPUT);
+    pinMode(GPIO1_BIT3, INPUT);
+    pinMode(GPIO1_BIT4, INPUT);
+    pinMode(GPIO1_BIT5, INPUT);
+    pinMode(GPIO1_BIT6, INPUT);
+    pinMode(GPIO1_BIT7, INPUT);
+    uint8_t data = 0;
+    if (digitalRead(GPIO1_BIT0)) data |= 0x01;
+    if (digitalRead(GPIO1_BIT1)) data |= 0x02;
+    if (digitalRead(GPIO1_BIT2)) data |= 0x04;
+    if (digitalRead(GPIO1_BIT3)) data |= 0x08;
+    if (digitalRead(GPIO1_BIT4)) data |= 0x10;
+    if (digitalRead(GPIO1_BIT5)) data |= 0x20;
+    if (digitalRead(GPIO1_BIT6)) data |= 0x40;
+    if (digitalRead(GPIO1_BIT7)) data |= 0x80;
+    return data;
+  }
+  #elif defined(GPIO_OUT_BIT0)
+  if ((port & 0xFF) == 0x22) {
+    pinMode(GPIO_OUT_BIT0, INPUT);
+    pinMode(GPIO_OUT_BIT1, INPUT);
+    uint8_t data = 0;
+    if (digitalRead(GPIO_OUT_BIT0)) data |= 0x01;
+    if (digitalRead(GPIO_OUT_BIT1)) data |= 0x02;
+    #ifdef GPIO_OUT_BIT7
+    pinMode(GPIO_OUT_BIT2, INPUT);
+    pinMode(GPIO_OUT_BIT3, INPUT);
+    pinMode(GPIO_OUT_BIT4, INPUT);
+    pinMode(GPIO_OUT_BIT5, INPUT);
+    pinMode(GPIO_OUT_BIT6, INPUT);
+    pinMode(GPIO_OUT_BIT7, INPUT);
+    if (digitalRead(GPIO_OUT_BIT2)) data |= 0x04;
+    if (digitalRead(GPIO_OUT_BIT3)) data |= 0x08;
+    if (digitalRead(GPIO_OUT_BIT4)) data |= 0x10;
+    if (digitalRead(GPIO_OUT_BIT5)) data |= 0x20;
+    if (digitalRead(GPIO_OUT_BIT6)) data |= 0x40;
+    if (digitalRead(GPIO_OUT_BIT7)) data |= 0x80;
+    #endif
+    return data;
+  }
+  #endif
+
+  // --- PORT 0x23 (35): Odczyt 2-bitowego GPIO ---
+  #ifdef GPIO2_BIT0
+  if ((port & 0xFF) == 0x23) {
+    pinMode(GPIO2_BIT0, INPUT);
+    pinMode(GPIO2_BIT1, INPUT);
+    uint8_t data = 0;
+    if (digitalRead(GPIO2_BIT0)) data |= 0x01;
+    if (digitalRead(GPIO2_BIT1)) data |= 0x02;
+    return data;
+  }
+  #elif defined(GPIO_IN_BIT0)
+  if ((port & 0xFF) == 0x23) {
+    pinMode(GPIO_IN_BIT0, INPUT);
+    pinMode(GPIO_IN_BIT1, INPUT);
     uint8_t data = 0;
     if (digitalRead(GPIO_IN_BIT0)) data |= 0x01;
     if (digitalRead(GPIO_IN_BIT1)) data |= 0x02;
@@ -381,14 +439,65 @@ inline void z80_out(uint16_t port, uint8_t data)
   }
   #endif
   
-  // --- PORT 0x22 (34): Zapis GPIO OUT (D25, D26) ---
-  #ifdef GPIO_OUT_BIT0
+  // --- PORT 0x22 (34): Zapis 8-bitowego GPIO ---
+  #ifdef GPIO1_BIT0
   if ((port & 0xFF) == 0x22) {
+    pinMode(GPIO1_BIT0, OUTPUT);
+    pinMode(GPIO1_BIT1, OUTPUT);
+    pinMode(GPIO1_BIT2, OUTPUT);
+    pinMode(GPIO1_BIT3, OUTPUT);
+    pinMode(GPIO1_BIT4, OUTPUT);
+    pinMode(GPIO1_BIT5, OUTPUT);
+    pinMode(GPIO1_BIT6, OUTPUT);
+    pinMode(GPIO1_BIT7, OUTPUT);
+    digitalWrite(GPIO1_BIT0, (data & 0x01) ? HIGH : LOW);
+    digitalWrite(GPIO1_BIT1, (data & 0x02) ? HIGH : LOW);
+    digitalWrite(GPIO1_BIT2, (data & 0x04) ? HIGH : LOW);
+    digitalWrite(GPIO1_BIT3, (data & 0x08) ? HIGH : LOW);
+    digitalWrite(GPIO1_BIT4, (data & 0x10) ? HIGH : LOW);
+    digitalWrite(GPIO1_BIT5, (data & 0x20) ? HIGH : LOW);
+    digitalWrite(GPIO1_BIT6, (data & 0x40) ? HIGH : LOW);
+    digitalWrite(GPIO1_BIT7, (data & 0x80) ? HIGH : LOW);
+  }
+  #elif defined(GPIO_OUT_BIT0)
+  if ((port & 0xFF) == 0x22) {
+    pinMode(GPIO_OUT_BIT0, OUTPUT);
+    pinMode(GPIO_OUT_BIT1, OUTPUT);
     digitalWrite(GPIO_OUT_BIT0, (data & 0x01) ? HIGH : LOW);
     digitalWrite(GPIO_OUT_BIT1, (data & 0x02) ? HIGH : LOW);
+    #ifdef GPIO_OUT_BIT7
+    pinMode(GPIO_OUT_BIT2, OUTPUT);
+    pinMode(GPIO_OUT_BIT3, OUTPUT);
+    pinMode(GPIO_OUT_BIT4, OUTPUT);
+    pinMode(GPIO_OUT_BIT5, OUTPUT);
+    pinMode(GPIO_OUT_BIT6, OUTPUT);
+    pinMode(GPIO_OUT_BIT7, OUTPUT);
+    digitalWrite(GPIO_OUT_BIT2, (data & 0x04) ? HIGH : LOW);
+    digitalWrite(GPIO_OUT_BIT3, (data & 0x08) ? HIGH : LOW);
+    digitalWrite(GPIO_OUT_BIT4, (data & 0x10) ? HIGH : LOW);
+    digitalWrite(GPIO_OUT_BIT5, (data & 0x20) ? HIGH : LOW);
+    digitalWrite(GPIO_OUT_BIT6, (data & 0x40) ? HIGH : LOW);
+    digitalWrite(GPIO_OUT_BIT7, (data & 0x80) ? HIGH : LOW);
+    #endif
   }
   #endif
-  
+
+  // --- PORT 0x23 (35): Zapis 2-bitowego GPIO ---
+  #ifdef GPIO2_BIT0
+  if ((port & 0xFF) == 0x23) {
+    pinMode(GPIO2_BIT0, OUTPUT);
+    pinMode(GPIO2_BIT1, OUTPUT);
+    digitalWrite(GPIO2_BIT0, (data & 0x01) ? HIGH : LOW);
+    digitalWrite(GPIO2_BIT1, (data & 0x02) ? HIGH : LOW);
+  }
+  #elif defined(GPIO_IN_BIT0)
+  if ((port & 0xFF) == 0x23) {
+    pinMode(GPIO_IN_BIT0, OUTPUT);
+    pinMode(GPIO_IN_BIT1, OUTPUT);
+    digitalWrite(GPIO_IN_BIT0, (data & 0x01) ? HIGH : LOW);
+    digitalWrite(GPIO_IN_BIT1, (data & 0x02) ? HIGH : LOW);
+  }
+  #endif
 }
 
   inline void toggleMicLevel() {
