@@ -1,6 +1,7 @@
 #include "./Machine.h"
 #include "./Renderer.h"
 #include "../../AudioOutput/AudioOutput.h"
+#include <new>
 
 void runnerTask(void *pvParameter)
 {
@@ -26,10 +27,6 @@ void Machine::runEmulator() {
         Serial.printf("Executed at %.3FMHz cycles, frame rate=%.2f\n", cycles, fps);
         renderer->resetFrameCount();
         cycleCount = 0;
-        // save the state of the machine for time travel
-        if (timeTravel) {
-          timeTravel->record(machine);
-        }
         Serial.printf("Free heap: %d\n", ESP.getFreeHeap());
         Serial.printf("Free PSRAM: %d\n", ESP.getFreePsram());
       }
@@ -50,12 +47,10 @@ Machine::Machine(Renderer *renderer, AudioOutput *audioOutput, std::function<voi
 : renderer(renderer), audioOutput(audioOutput), romLoadingRoutineHitCallback(romLoadingRoutineHitCallback) {
   Serial.println("Creating machine");
   machine = new (std::nothrow) ZXSpectrum();
-  timeTravel = new (std::nothrow) TimeTravel();
 }
 
 Machine::~Machine()
 {
-  delete timeTravel;
   delete machine;
 }
 

@@ -63,9 +63,6 @@ EmulatorScreen::EmulatorScreen(Display &tft, HDMIDisplay *hdmiDisplay, AudioOutp
                         {
     Serial.println("ROM loading routine hit");
     triggerLoadTape(); });
-  if (renderer) {
-    renderer->setTimeTravelAvailable(machine && machine->isTimeTravelAvailable());
-  }
   if (machine && renderer) {
     gameLoader = new GameLoader(machine, renderer, audioOutput);
   }
@@ -152,10 +149,7 @@ void EmulatorScreen::updateKey(SpecKeys key, uint8_t state)
   //     Serial.printf("Audio file closed\n");
   //   }
   // }
-  if (!renderer->isShowingTimeTravel)
-  {
-    machine->updateKey(key, state);
-  }
+  machine->updateKey(key, state);
 }
 
 void EmulatorScreen::pressKey(SpecKeys key)
@@ -171,36 +165,9 @@ void EmulatorScreen::pressKey(SpecKeys key)
       renderer->isShowingMenu = true;
     }
   }
-  if (renderer->isShowingTimeTravel)
+  if (renderer->isShowingMenu)
   {
-    if (key == SPECKEY_ENTER)
-    {
-      machine->stopTimeTravel();
-      renderer->isShowingTimeTravel = false;
-      renderer->forceRedraw();
-      machine->resume();
-    }
-    else
-    {
-      if (key == SPECKEY_5) {
-        machine->stepBack();
-        renderer->forceRedraw();
-      }
-      if (key == SPECKEY_8) {
-        machine->stepForward();
-        renderer->forceRedraw();
-      }
-    }
-  } else if (renderer->isShowingMenu) 
-  {
-    if (key == SPECKEY_1) {
-      if (machine->startTimeTravel()) {
-        renderer->isShowingMenu = false;
-        renderer->isShowingTimeTravel = true;
-        renderer->forceRedraw();
-      }
-    }
-    else if (key == SPECKEY_2) {
+    if (key == SPECKEY_2) {
       renderer->isShowingMenu = false;
       // show the save snapshot UI
       m_navigationStack->push(new SaveSnapshotScreen(m_tft, m_hdmiDisplay, m_audioOutput, machine->getMachine(), m_files));

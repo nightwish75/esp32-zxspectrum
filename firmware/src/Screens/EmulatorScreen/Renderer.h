@@ -43,8 +43,6 @@ private:
     void drawSpectrumScreen();
     // draw the menu
     void drawMenu();
-    // draw the time travel screen
-    void drawTimeTravel();
     // display task - runs continuously and draws the screen
     // controlled bu the m_displaySemaphore
     friend void displayTask(void *pvParameters);
@@ -138,9 +136,4 @@ public:
       drawScreen();
     }
     bool isShowingMenu = false;
-    bool isShowingTimeTravel = false;
-    bool timeTravelAvailable = false;
-    void setTimeTravelAvailable(bool available) {
-      timeTravelAvailable = available;
-    }
 };

@@ -80,8 +80,6 @@ void Renderer::drawScreen()
   m_tft.dmaWait();
   if (isShowingMenu) {
     drawMenu();
-  } else if (isShowingTimeTravel) {
-    drawTimeTravel();
   }
   m_tft.endWrite();
 }
@@ -95,7 +93,7 @@ void Renderer::drawSpectrumScreen() {
   }
   int borderOffset = 36;
 
-  int borderHeightSkip = (isShowingMenu | isShowingTimeTravel) ? MENU_BAR_HEIGHT : isLoading ? 8 : 0;
+  int borderHeightSkip = isShowingMenu ? MENU_BAR_HEIGHT : isLoading ? 8 : 0;
 
   // Draw the top border
   drawBorder(borderHeightSkip, borderHeight, borderOffset, screenWidth, screenWidth, borderHeight, false);
@@ -213,35 +211,13 @@ void Renderer::drawSpectrumScreen() {
 
 }
 
-void Renderer::drawTimeTravel() {
-    m_tft.fillRect(0, 0, m_tft.width(), 20, TFT_BLACK);
-
-    m_tft.loadFont(GillSans_15_vlw);
-    m_tft.setTextColor(TFT_WHITE, TFT_BLACK);
-    
-    // Draw the left control "<5"
-    m_tft.drawString("<5", 5, 0);
-    
-    // Draw the center text "Time Travel - Enter=Jump"
-    Point centerSize = m_tft.measureString("Time Travel - Enter=Jump");
-    int centerX = (m_tft.width() - centerSize.x) / 2;
-    m_tft.drawString("Time Travel - Enter=Jump", centerX, 0);
-    
-    // Draw the right control "8>"
-    Point rightSize = m_tft.measureString("8>");
-    int rightX = m_tft.width() - rightSize.x - 5;  // 5 pixels from right edge
-    m_tft.drawString("8>", rightX, 0);
-}
-
 void Renderer::drawMenu() {
     m_tft.fillRect(0, 0, m_tft.width(), MENU_BAR_HEIGHT, TFT_BLACK);
 
     m_tft.loadFont(GillSans_15_vlw);
     m_tft.setTextColor(TFT_WHITE, TFT_BLACK);
     
-    const char *menuText = timeTravelAvailable
-        ? "1-Time Travel  2-Snapshot  ENTER-Resume"
-        : "Time Travel off  2-Snapshot  ENTER-Resume";
+    const char *menuText = "2-Snapshot  ENTER-Resume";
     Point menuSize = m_tft.measureString(menuText);
     int centerX = (m_tft.width() - menuSize.x) / 2;
     m_tft.drawString(menuText, centerX, 0);

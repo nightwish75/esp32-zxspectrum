@@ -77,7 +77,7 @@ public:
     if (data) {
       return true;
     }
-    data = (uint8_t *) malloc(0x4000);
+    data = (uint8_t *) ps_malloc(0x4000);
     if (!data) {
       return false;
     }
@@ -128,11 +128,11 @@ class Memory {
         newlyAllocated = page->data == nullptr;
         if (!page->allocate()) {
           Serial.printf(
-              "Failed to allocate Spectrum %s %d (free heap=%u, largest 8-bit block=%u)\n",
+              "Failed to allocate Spectrum %s %d (free PSRAM=%u, largest PSRAM block=%u)\n",
               kind,
               index,
-              static_cast<unsigned>(ESP.getFreeHeap()),
-              static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_8BIT)));
+              static_cast<unsigned>(ESP.getFreePsram()),
+              static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM)));
           return false;
         }
         return true;
