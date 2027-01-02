@@ -1,8 +1,8 @@
 czyszczenie:
-D:\PROGRAMFILESY\Python3_15\Scripts\pio.exe run -e esp32-wroom32-custom -t clean
+D:\PROGRAMFILESY\Python3_15\Scripts\pio.exe run -e esp32-s3-n8r2 -t clean
 
 kompilacja z wgraniem:
-D:\PROGRAMFILESY\Python3_15\Scripts\pio.exe run -e esp32-wroom32-custom -t upload
+D:\PROGRAMFILESY\Python3_15\Scripts\pio.exe run -e esp32-s3-n8r2 -t upload
 
 samo wgranie skompilowanego kodu i odpalenie monitora:
-D:\PROGRAMFILESY\Python3_15\Scripts\pio.exe run -e esp32-wroom32-custom -t nobuild -t upload -t monitor
+D:\PROGRAMFILESY\Python3_15\Scripts\pio.exe run -e esp32-s3-n8r2 -t nobuild -t upload
